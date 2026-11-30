@@ -1,9 +1,9 @@
-function AdminSetting()
+function AdminSettings()
 {
     return(
         <>
-        <div className="text-emerald-900 font-extrabold font-sans">SETTINGS PAGE</div>
+        <div className="text-fuchsia-800 font-extrabold font-sans">ADMIN SETTING PAGE</div>
         </>
     )
 }
-export default AdminSetting
+export default AdminSettings 

@@ -1,84 +1,87 @@
-import { BrowserRouter, useLocation } from "react-router-dom";
+import { BrowserRouter, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-
+import { useLocation } from "react-router-dom";
 function Login()
-{
-    /*
-    const [email, setEmail] = useState(" ")
-    const [password,setPassword] = useState(" ")
-    const formSubmit =(e)=>
-    {
-      e.preventDefault()
-      console.log(email,password)
-      console.log("thambi keela erangu pa")
-    }
-    */
-   const location=useLocation();
-   const navigate = useNavigate();
-   const[logindata,setLogindata]=useState({
+{  
+    const location=useLocation();
+    const navigate = useNavigate();
+    const[formdata,setFormdata]=useState({
         username:" ",
+        password:" ",
         email:" ",
-        password:" "
-   })
-   const handleChange=(e)=>
-   {
-    setLogindata({...logindata,[e.target.name]:e.target.value})
-   }
-   const formSubmit=(e)=>
-   {
-    e.preventDefault()
-    const registerdata = location.state
-    console.log(logindata)
-    console.log(registerdata)
-     if (
-        registerdata.name === logindata.username &&
-        registerdata.email === logindata.email &&
-        registerdata.password === logindata.password
-    )
+        role:" ",
+    })
+    const handleChange=(e)=>
     {
-        console.log("login successful")
-        navigate("/dashboard",{
-          state:logindata
-        })
+        setFormdata({...formdata,[e.target.name]:e.target.value})
     }
-    else
+    const formSubmit=(e)=>
     {
-      console.log("invalid username and email")
-    }
+        e.preventDefault()
+        const registerdata = location.state
+        console.log(formdata)
+        console.log(registerdata)
+        alert("form submitted successfully")
+        if( registerdata.name === formdata.username &&
+        registerdata.email === formdata.email &&
+        registerdata.password === formdata.password
+        && registerdata.role === formdata.role)
+        {
+            if(formdata.role === "user")
+            {
+                navigate("/user",
+                   { state:formdata}
+                )
+            }
+            else if(formdata.role === "delivery-man")
+            {
+                navigate("/delivery",
+                   { state:formdata}
+                )
+            }
+            else if(formdata.role === "admin")
+            {
+                navigate("/admin",
+                   { state:formdata}
+                )
+            }
+        }
+    
    }
     return(
-     <>
-     {/*
-      <div className='text-emerald-600'>HELLO</div>
-      <br/><br/>
-      <input type='email' placeholder="enter your email" input={email} onChange={(e)=>setEmail(e.target.value)}/>
-      <br/><br/>
-      <input type='password' placeholder="enter your password" input={password} onChange={(e)=>setPassword(e.target.value)}/>
-      <br/><br/>
-      <button className="bg-emerald-800" onClick={()=>console.log(email,password)}>submit</button>
-      <br/><br/>
-      <button className="bg-emerald-800" onClick={()=>print()}>submit2</button>
-      */}
-      
-    <div className="min-h-screen bg-emerald-400 flex justify-center items-center">
-    <div className="min-h-screen w-full flex justify-center items-center p-4">
-      <form onSubmit={formSubmit} className="bg-pink-300 rounded-2xl p-10 shadow-xl flex flex-col items-center gap-4 w-full max-w-md">
-         <div className="font-serif text-3xl text-center text-emerald-800">LOGIN PAGE</div>
-         <br/>
-        <label htmlFor="name" className="text-black font-serif font-bold self-start">USERNAME</label>
-        <input className="w-full bg-emerald-600 border-2 border-cyan-900 rounded-2xl p-3" type='text' required placeholder="please enter your username" value={logindata.username} onChange={handleChange} name="username"/>
-        <label className="text-black font-serif font-bold self-start">EMAIL </label>
-        <input className="w-full bg-emerald-600 border-2 border-cyan-900 rounded-2xl p-3" type='email' required placeholder="please enter your email" value={logindata.email} onChange={handleChange} name="email"/>
-        <label className="text-black font-serif font-bold self-start">PASSWORD</label>
-        <input className="w-full bg-emerald-600 border-2 border-cyan-900 rounded-2xl p-3" type='password' required placeholder="please enter your password" value={logindata.password} onChange={handleChange} name="password"/>
-        <br/>
-        <button className="text-black rounded-xl p-3 border-2 bg-green-300 hover:bg-green-400 w-full font-bold" type="submit">submit</button>
-      </form>
-
-    </div>
-  </div>
+    <>
+        <div className="min-h-screen flex items-center justify-center flex-col bg-fuchsia-600 ">
+        <div className="flex flex-col items-center border-2 border-black rounded-xl p-10 bg-fuchsia-200 shadow-lg">
+        <div className="text-black font-serif font-bold">LOGIN PAGE</div>
+       
+        <form className="flex flex-col gap-3 p-2" onSubmit={formSubmit}>
+          <label>username</label>
+          <input className="border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500" type="text" placeholder="enter your username" required name="username" value={formdata.username} onChange={handleChange} />
+        
+          <label>email</label>
+          <input className="border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500" type="email" placeholder="enter your email" required name="email" value={formdata.email} onChange={handleChange} />
+       
+          <label>password</label>
+          <input className="border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500" type="password" placeholder="enter your password" required name="password" value={formdata.password} onChange={handleChange} />
+          
+          <label>role</label>
+          <select className="border border-gray-300 rounded-md py-2 px-4" name="role" values={formdata.role} onChange={handleChange}>
+                <option value="">Select your role</option>
+                <option value="user">User</option>
+                <option value="delivery-man">Delivery Man</option>
+                <option value="admin">Admin</option>
+          </select>
+          <button className="bg-blue-800 text-amber-50 hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-md" type='submit'>LOGIN</button>
+          <p className = "text-sm text-gray-800 text-center mt-4">
+            Not yet registered?
+            <button type="button" className="text-blue-600 hover:underline ml-1 font-semibold" onClick={()=> navigate("/registration")}>
+                Register
+            </button>
+          </p>
+        </form>
+        </div>
+        </div>
     </>
     )
 }
-export default Login
+export default Login 

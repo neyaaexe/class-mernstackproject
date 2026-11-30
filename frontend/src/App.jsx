@@ -2,40 +2,57 @@ import { useState } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
-import {BrowserRouter,Routes,Route} from "react-router-dom"
+import './App.css'
+import { BrowserRouter,Route, Routes } from 'react-router-dom'
 import Login from './pages/login'
-import Project from './pages/project'
-import Task from './pages/task'
-import Dashboard from './pages/dashboard'
-import Calendat from './pages/calendar'
-import Clients from './pages/clients'
-import Settings from './pages/settings'
-import Team from './pages/team'
-import Register from './pages/register'
-import Admin from './pages/Admin/adminlayout'
-import AdminDashboard from './pages/Admin/dashboard'
-import AdminSetting from './pages/Admin/settings'
-import UserDetails from './pages/Admin/userdetails'
+import Registration from './pages/registration'
+import Landing from './pages/landing'
+import User from './pages/user/userlayout'
+import UserDashboard from './pages/user/dashboard'
+import UserSettings from './pages/user/settings'
+import UserMessage from './pages/user/message'
+import UserDeliveryStatus from './pages/user/deliverystatus'
+import Deliverymandashboard from './pages/deliveryman/dashboard'
+import Deliverymansettings from './pages/deliveryman/settings'
+import Delivery from './pages/deliveryman/deliverylayout'
+import Deliverymanmessage from './pages/deliveryman/message'
+import DMDeliveryStatus from './pages/deliveryman/deliverystatus'
+import Admin from './pages/admin/adminlayout'
+import AdminDashboard from './pages/admin/dashboard'
+import AdminSettings from './pages/admin/settings'
+import AdminUserDetails from './pages/admin/userdetails'
+import AdminDeliveryDetails from './pages/admin/deliverydetails'
+
 function App() {
   
   return (
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Login/>}/>
-          <Route path="/project" element={<Project/>}/>
-          <Route path="/task" element={<Task/>}/>
-          <Route path="/dashboard" element={<Dashboard/>}/>
-          <Route path="/calendar" element={<Calendat/>}/>
-          <Route path="/clients" element={<Clients/>}/>
-          <Route path="/settings" element={<Settings/>}/>
-          <Route path="/team" element={<Team/>}/>
-          <Route path="/register" element={<Register/>}/>
+         <Routes>
+           <Route path="/login" element={<Login/>}/>
+           <Route path="/registration" element={<Registration/>}/>
+           <Route path="/" element={<Landing/>}/>
+           <Route path="/user" element={<User/>}>
+              <Route path="dashboard" element={<UserDashboard/>}/>
+              <Route path="settings" element={<UserSettings/>}/>
+              <Route path="message" element={<UserMessage/>}/>
+              <Route path="deliverydetails" element={<UserDeliveryStatus/>}/>
+          </Route>
+          
+          <Route path="/delivery" element={<Delivery/>}>
+              <Route path="dashboard" element={<Deliverymandashboard/>}/>
+              <Route path="settings" element={<Deliverymansettings/>}/>
+              <Route path="message" element={<Deliverymanmessage/>}/>
+              <Route path="deliverydetails" element={<DMDeliveryStatus/>}/>
+          </Route>
+
           <Route path="/admin" element={<Admin/>}>
               <Route path="dashboard" element={<AdminDashboard/>}/>
-              <Route path="settings" element={<AdminSetting/>}/>
-              <Route path="userdetails" element={<UserDetails/>}/>
+              <Route path="settings" element={<AdminSettings/>}/>
+              <Route path="userdetails" element={<AdminUserDetails/>}/>
+              <Route path="deliverydetails" element={<AdminDeliveryDetails/>}/>
           </Route>
-        </Routes>
+          
+         </Routes>
       </BrowserRouter>
   )
 }

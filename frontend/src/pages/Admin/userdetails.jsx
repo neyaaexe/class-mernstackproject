@@ -1,9 +1,9 @@
-function UserDetails()
+function AdminUserDetails()
 {
     return(
         <>
-        <div className="text-emerald-900 font-extrabold font-sans">USER DETAILS PAGE</div>
+        <div className="text-fuchsia-800 font-extrabold font-sans">ADMIN USER DETAILS PAGE</div>
         </>
     )
 }
-export default UserDetails
+export default AdminUserDetails
