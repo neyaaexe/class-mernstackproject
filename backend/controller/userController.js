@@ -1,30 +1,32 @@
 const User = require("../models/user")
 
-const registerUser = async(req, res) =>{
+const registerUser = async(req,res)=>
+{
     try{
-        const { name, email, password, age} = req.body
-
-        const data = new User({
+        const {name,email,password,age,role}=req.body
+        const data = new User ({
             name,
             email,
             password,
-            age
+            age,
+            role
         })
 
         await data.save()
         res.status(200).json({
-            success: true,
-            message: "Data stored successfully",
-            data: data
+            success:true,
+            message:"data is stored successfully",
+            data:data
         })
 
-    }catch(error){
+    }
+    catch(error)
+    {
         res.status(500).json({
-            success: false,
-            message: "Registraiton failed",
-            data: error
+            success:false ,
+            message:"Registration failes ",
+            data:error
         })
     }
 }
-
-module.exports = {registerUser}
+module.exports={registerUser}

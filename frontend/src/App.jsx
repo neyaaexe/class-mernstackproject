@@ -5,7 +5,7 @@ import viteLogo from './assets/vite.svg'
 import './App.css'
 import { BrowserRouter,Route, Routes } from 'react-router-dom'
 import Login from './pages/login'
-import Registration from './pages/registration'
+import Register from './pages/register'
 import Landing from './pages/landing'
 
 import Admin from './pages/admin/adminlayout'
@@ -20,7 +20,7 @@ function App() {
       <BrowserRouter>
          <Routes>
            <Route path="/login" element={<Login/>}/>
-           <Route path="/registration" element={<Registration/>}/>
+           <Route path="/register" element={<Register/>}/>
            <Route path="/" element={<Landing/>}/>
 
           <Route path="/admin" element={<Admin/>}>

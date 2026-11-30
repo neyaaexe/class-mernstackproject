@@ -74,7 +74,7 @@ function Login()
           <button className="bg-blue-800 text-amber-50 hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-md" type='submit'>LOGIN</button>
           <p className = "text-sm text-gray-800 text-center mt-4">
             Not yet registered?
-            <button type="button" className="text-blue-600 hover:underline ml-1 font-semibold" onClick={()=> navigate("/registration")}>
+            <button type="button" className="text-blue-600 hover:underline ml-1 font-semibold" onClick={()=> navigate("/register")}>
                 Register
             </button>
           </p>
