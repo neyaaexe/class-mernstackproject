@@ -12,6 +12,18 @@ const registerUser = async(req,res)=>
             role
         })
 
+        const existinguser = await User.findOne({email})
+        console.log(existinguser)
+
+        if(existinguser)
+        {
+            return res.status(409).json({
+                success:false,
+                message:"the user already exists",
+                data:email
+            })
+        }
+
         await data.save()
         res.status(200).json({
             success:true,
@@ -22,6 +34,7 @@ const registerUser = async(req,res)=>
     }
     catch(error)
     {
+        
         res.status(500).json({
             success:false ,
             message:"Registration failes ",
