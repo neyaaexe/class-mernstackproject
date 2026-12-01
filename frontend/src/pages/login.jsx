@@ -1,6 +1,7 @@
 import { BrowserRouter, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
+import API from "../components/api";
 function Login()
 {  
     const location=useLocation();
@@ -15,39 +16,34 @@ function Login()
     {
         setFormdata({...formdata,[e.target.name]:e.target.value})
     }
-    const formSubmit=(e)=>
-    {
-        e.preventDefault()
-        const registerdata = location.state
-        console.log(formdata)
-        console.log(registerdata)
-        alert("form submitted successfully")
-        if( registerdata.name === formdata.username &&
-        registerdata.email === formdata.email &&
-        registerdata.password === formdata.password
-        && registerdata.role === formdata.role)
+const formSubmit = async(e) =>
+{
+    e.preventDefault()
+
+    try {
+        const response = await API.post("/users/login", {
+            email: formdata.email,
+            password: formdata.password
+        })
+
+        if(response.data.success)
         {
-            if(formdata.role === "user")
-            {
-                navigate("/user",
-                   { state:formdata}
-                )
-            }
-            else if(formdata.role === "delivery-man")
-            {
-                navigate("/delivery",
-                   { state:formdata}
-                )
-            }
-            else if(formdata.role === "admin")
-            {
-                navigate("/admin",
-                   { state:formdata}
-                )
-            }
+            if(response.data.data.role === "user")
+                navigate("/user")
+
+            else if(response.data.data.role === "delivery-man")
+                navigate("/delivery")
+
+            else if(response.data.data.role === "admin")
+                navigate("/admin")
         }
-    
-   }
+    }
+    catch(error)
+    {
+        console.log(error.response)
+        alert(error.response.data.message)
+    }
+}
     return(
     <>
         <div className="min-h-screen flex items-center justify-center flex-col bg-fuchsia-600 ">
