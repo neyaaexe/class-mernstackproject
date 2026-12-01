@@ -1,10 +1,13 @@
 const User = require("../models/user")
 const bcrypt = require("bcrypt")
+
 const registerUser = async(req,res)=>
 {
     try{
         const {name,email,password,age,role}=req.body
+
         const hashedpassword=await bcrypt.hash(password,10)
+        
         const data = new User ({
             name,
             email,
@@ -71,23 +74,23 @@ const loginUser = async(req,res)=>
             data:email
         })
        }
-       if (password !== existingemail.password)
-       {
+
+    const validpassword = await bcrypt.compare(password, existingemail.password);
+
+    if(!validpassword)
+    {
         return res.status(401).json({
             success:false,
             message:"invalid password",
             data:email
         })
-       }
-       const hashedpassword = await bcrypt.hash(password,10)
-       const validpassword = await bcrypt.compare(password, hashedpassword)
-       if(!validpassword)
-       {
-        return res.status(401).json({
-            success:false,
-            message:"invalid password",
-        })  
-       }
+    }
+
+        return res.status(200).json({
+             success:true,
+             message:"login successful",
+            data:existingemail
+        })
     }
 
     catch(error){
@@ -98,4 +101,25 @@ const loginUser = async(req,res)=>
         })
     }
 }
-module.exports={registerUser,loginUser}
+
+const getusers = async(req,res)=>
+{
+    try{
+        const users = await User.find().select("-password")
+        res.status(200).json({
+            success:true,
+            message:"users fetched successfully",
+            data:users
+        })
+    }
+       
+    catch(error)
+    {
+        res.status(500).json({
+            success:false,
+            message:"failed to fetch users",
+            data:error.response.data.message
+        })
+    }
+}
+module.exports={registerUser,loginUser,getusers}

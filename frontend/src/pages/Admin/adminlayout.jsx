@@ -11,10 +11,10 @@ function Admin()
                   DELIVERY PANEL
         </h1>
         <nav className="flex flex-col gap-4">
-            <Link to="/delivery/dashboard" className="p-3 rounded-lg hover:bg-fuchsia-700">dashboard</Link>
-            <Link to="/delivery/settings" className="p-3 rounded-lg hover:bg-fuchsia-700">settings</Link>
-            <Link to="/delivery/userdetails" className="p-3 rounded-lg hover:bg-fuchsia-700">UserDetails</Link>
-            <Link to="/delivery/deliverystatus" className="p-3 rounded-lg hover:bg-fuchsia-700">delivery status</Link>
+            <Link to="/admin/dashboard" className="p-3 rounded-lg hover:bg-fuchsia-700">dashboard</Link>
+            <Link to="/admin/settings" className="p-3 rounded-lg hover:bg-fuchsia-700">settings</Link>
+            <Link to="/admin/userdetails" className="p-3 rounded-lg hover:bg-fuchsia-700">UserDetails</Link>
+           <Link to="/admin/deliverydetails" className="p-3 rounded-lg hover:bg-fuchsia-700">delivery status</Link>
         </nav>
         
         </aside>

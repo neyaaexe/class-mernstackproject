@@ -1,49 +1,46 @@
 import { BrowserRouter, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { useLocation } from "react-router-dom";
+
 import API from "../components/api";
 function Login()
 {  
-    const location=useLocation();
+    
     const navigate = useNavigate();
     const[formdata,setFormdata]=useState({
-        username:" ",
-        password:" ",
-        email:" ",
-        role:" ",
+        username:"",
+        password:"",
+        email:"",
+        role:"",
     })
     const handleChange=(e)=>
     {
         setFormdata({...formdata,[e.target.name]:e.target.value})
     }
-const formSubmit = async(e) =>
-{
-    e.preventDefault()
+    const formSubmit = async(e) =>
+    {
+        e.preventDefault()
 
-    try {
-        const response = await API.post("/users/login", {
-            email: formdata.email,
-            password: formdata.password
-        })
+        try {
+            const response = await API.post("/users/login", {
+                email: formdata.email,
+                password: formdata.password
+            })
 
-        if(response.data.success)
+            if(response.data.success)
+            {
+                alert("login successful")
+         
+
+                if(response.data.data.role === "admin")
+                    navigate("/admin")
+            }
+        }
+        catch(error)
         {
-            if(response.data.data.role === "user")
-                navigate("/user")
-
-            else if(response.data.data.role === "delivery-man")
-                navigate("/delivery")
-
-            else if(response.data.data.role === "admin")
-                navigate("/admin")
+            console.log(error.response)
+            alert(error.response.data.message)
         }
     }
-    catch(error)
-    {
-        console.log(error.response)
-        alert(error.response.data.message)
-    }
-}
     return(
     <>
         <div className="min-h-screen flex items-center justify-center flex-col bg-fuchsia-600 ">
@@ -61,7 +58,7 @@ const formSubmit = async(e) =>
           <input className="border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500" type="password" placeholder="enter your password" required name="password" value={formdata.password} onChange={handleChange} />
           
           <label>role</label>
-          <select className="border border-gray-300 rounded-md py-2 px-4" name="role" values={formdata.role} onChange={handleChange}>
+          <select className="border border-gray-300 rounded-md py-2 px-4" name="role" value={formdata.role} onChange={handleChange}>
                 <option value="">Select your role</option>
                 <option value="user">User</option>
                 <option value="delivery-man">Delivery Man</option>

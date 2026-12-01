@@ -12,10 +12,10 @@ function Register()
     {
         console.log(data)
         try{
-            const response = await API.post("/api/users/register", data);
+            const response = await API.post("/users/register", data);
             if(response.data.success===true)
             {
-                alert("login success")
+                alert("registered successfully")
                 navigate("/login",{
                     state:data
                 })
@@ -23,7 +23,7 @@ function Register()
         }
         catch(error)
         {
-             console.log(error.response.data.message);
+             console.log(error.response?.data?.message);
         }
         
     }
