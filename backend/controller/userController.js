@@ -34,11 +34,25 @@ const registerUser = async(req,res)=>
     }
     catch(error)
     {
+        if(error.name === 'ValidationError') {
+            res.status(400).json({
+                success:false,
+                message:"Validation failed",
+                data:error.message
+            })
+        }
+        if(error.code === 11000) {
+            res.status(409).json({
+                success:false,
+                message:"the user already exists",
+                data:error.message
+            })
+        }
         
         res.status(500).json({
             success:false ,
             message:"Registration failes ",
-            data:error
+            data:error.message
         })
     }
 }
