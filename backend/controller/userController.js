@@ -1,6 +1,6 @@
 const User = require("../models/user")
 const bcrypt = require("bcrypt")
-
+const jwt = require("jsonwebtoken")
 const registerUser = async(req,res)=>
 {
     try{
@@ -46,7 +46,7 @@ const registerUser = async(req,res)=>
             })
         }
         if(error.code === 11000) {
-            res.status(409).json({
+            return res.status(409).json({
                 success:false,
                 message:"the user already exists",
                 data:error.message
@@ -64,7 +64,7 @@ const registerUser = async(req,res)=>
 const loginUser = async(req,res)=>
 {
     try{
-       const {email,password}=req.body
+       const {email,password,role,username}=req.body
        const existingemail = await User.findOne({email})
        if(!existingemail)
        {
@@ -75,20 +75,37 @@ const loginUser = async(req,res)=>
         })
        }
 
-    const validpassword = await bcrypt.compare(password, existingemail.password);
+        const validpassword = await bcrypt.compare(password, existingemail.password);
 
-    if(!validpassword)
-    {
-        return res.status(401).json({
-            success:false,
-            message:"invalid password",
-            data:email
+        if(!validpassword)
+        {
+            return res.status(401).json({
+                success:false,
+                message:"invalid password",
+                data:email
+            })
+        }
+
+        const token = jwt.sign({
+            id:existingemail._id,
+            role:existingemail.role,
+        },
+        process.env.JWT_SECRET,
+        {
+           expiresin:JWT_EXPIRES
         })
-    }
 
         return res.status(200).json({
              success:true,
              message:"login successful",
+             user:{
+                _id:existingemail._id,
+                role:existingemail.role,
+                email:existingemail.email,
+                password:existingemail.password,
+                token:token
+             },
+
             data:existingemail
         })
     }
@@ -97,7 +114,7 @@ const loginUser = async(req,res)=>
         res.status(500).json({
             success:false,
             message:"login failed",
-            data:error.response.data.message
+            data:error.message
         })
     }
 }
@@ -118,7 +135,7 @@ const getusers = async(req,res)=>
         res.status(500).json({
             success:false,
             message:"failed to fetch users",
-            data:error.response.data.message
+            data:error.message
         })
     }
 }
