@@ -92,8 +92,8 @@ const loginUser = async(req,res)=>
         },
         process.env.JWT_SECRET,
         {
-           expiresin:JWT_EXPIRES
-        })
+           expiresIn:process.env.JWT_EXPIRES
+        });
 
         return res.status(200).json({
              success:true,
