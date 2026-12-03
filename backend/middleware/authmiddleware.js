@@ -1,8 +1,8 @@
 const jwt =require("jsonwebtoken")
 const User = require("../models/user");
-const user = require("../models/user");
 
-const authmiddleware = async(requestAnimationFrame,res,next)=>
+
+const authmiddleware = async(req,res,next)=>
 {
     try{
 
@@ -17,7 +17,11 @@ const authmiddleware = async(requestAnimationFrame,res,next)=>
 
     const token = authheader.split(" ")[1]
 
-
+    const decoded =jwt.verify(
+        token,
+        process.env.JWT_SECRET
+    )
+    const user =await User.findById(decoded.id).select("_id")
     if(!user){
         return res.status(400).json({
             success: false,
