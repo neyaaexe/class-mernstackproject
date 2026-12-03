@@ -2,35 +2,44 @@ import API from "../../components/api";
 import { useState, useEffect } from "react";
 function AdminDashboard()
 {
-    const [users,setUsers]=useState([]);
-    const displayUsers=async()=>{
-        try{
-            const response = await API.get("/users/getusers");      
-
-            if(response.data.success)
-            {
-                setUsers(response.data.data)
-            }       
+     const [users,setUsers]=useState([]);
+     const displayUsers=async()=>{
+    try{
+        const token = localStorage.getItem("token");
+        console.log("Token:", token);
+        const response = await API.get("/users/getusers", {
+        headers: {
+            Authorization: `Bearer ${token}`
         }
-catch(error)
-{
-    console.log(error);
+        });   
 
-    if(error.response)
+        if(response.data.success)
+        {
+            setUsers(response.data.data)
+        }       
+        
+    }
+    catch(error)
     {
-        alert(error.response.data.message);
+        console.log(error);
+
+        if(error.response)
+        {
+            alert(error.response.data.message);
+        }
+        else if(error.request)
+        {
+            alert("Server is not responding. Check your backend.");
+        }
+        else
+        {
+            alert(error.message);
+        }   
+    }      
     }
-    else if(error.request)
-    {
-        alert("Server is not responding. Check your backend.");
-    }
-    else
-    {
-        alert(error.message);
-    }
-}      
-    }
-    displayUsers();
+        useEffect(() => {
+            displayUsers();
+        }, []);
     return(
        <>
        <table className="min-w-full border-collapse border border-gray-300">

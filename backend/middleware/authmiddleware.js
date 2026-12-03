@@ -4,11 +4,12 @@ const User = require("../models/user");
 
 const authmiddleware = async(req,res,next)=>
 {
-    try{
+    try
+    {
 
     const authheader = req.headers.authorization;
 
-    if(!authheader || !authheader.startswith("Bearer")){
+    if(!authheader || !authheader.startsWith("Bearer ")){
         return res.status(400).json({
             success: false,
             message: "Access denied, Token required"
@@ -24,7 +25,7 @@ const authmiddleware = async(req,res,next)=>
     
     const user =await User.findById(decoded.id).select("_id role")
 
-    
+
     if(!user){
         return res.status(400).json({
             success: false,

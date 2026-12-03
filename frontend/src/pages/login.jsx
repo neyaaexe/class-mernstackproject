@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
-
+import { jwtDecode } from "jwt-decode";
 import API from "../components/api";
 function Login()
 {  
@@ -20,7 +20,7 @@ function Login()
         e.preventDefault()
 
         try {
-            const response = await API.post("/users/login", {
+            const response = await API.post("/auth/login", {
                 email: formdata.email,
                 password: formdata.password
             })
@@ -29,6 +29,18 @@ function Login()
             {
                 localStorage.setItem("token",response.data.token)
                  
+                const decode = jwtDecode(response.data.token)
+                console.log(decode)
+
+                if(decode.role==="admin")
+                {
+                    alert("authorized admin page")
+                    navigate("/admin/dashboard")
+                }
+                else{
+                    alert("you don't have authorization")
+                    navigate("/login")
+                }
 
                 alert("login successful")
          

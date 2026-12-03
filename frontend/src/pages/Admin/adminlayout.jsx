@@ -8,13 +8,12 @@ function Admin()
         <div className="flex min-h-screen bg-fuchsia-50">
         <aside className="w-64 bg-fuchsia-200 text-black font-bold font-serif flex flex-col">
         <h1 className="text-2xl font-extrabold font-serif mb-10">
-                  DELIVERY PANEL
+                  ADMIN PANEL
         </h1>
         <nav className="flex flex-col gap-4">
             <Link to="/admin/dashboard" className="p-3 rounded-lg hover:bg-fuchsia-700">dashboard</Link>
             <Link to="/admin/settings" className="p-3 rounded-lg hover:bg-fuchsia-700">settings</Link>
             <Link to="/admin/userdetails" className="p-3 rounded-lg hover:bg-fuchsia-700">UserDetails</Link>
-           <Link to="/admin/deliverydetails" className="p-3 rounded-lg hover:bg-fuchsia-700">delivery status</Link>
         </nav>
         
         </aside>
