@@ -19,4 +19,4 @@ const authorizedrole = (...allowedRoles)=>{
 
     }
 }
-model.exports=authorizedrole;
+module.exports=authorizedrole;
