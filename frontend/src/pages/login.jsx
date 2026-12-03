@@ -1,4 +1,4 @@
-import { BrowserRouter, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 
 import API from "../components/api";
@@ -10,7 +10,6 @@ function Login()
         username:"",
         password:"",
         email:"",
-        role:"",
     })
     const handleChange=(e)=>
     {
@@ -28,11 +27,15 @@ function Login()
 
             if(response.data.success)
             {
+                localStorage.setItem("token",response.data.token)
+                 
+
                 alert("login successful")
          
-
-                if(response.data.data.role === "admin")
-                    navigate("/admin")
+            }
+            else
+            {
+                console.log(error.response)
             }
         }
         catch(error)
@@ -56,14 +59,6 @@ function Login()
        
           <label>password</label>
           <input className="border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500" type="password" placeholder="enter your password" required name="password" value={formdata.password} onChange={handleChange} />
-          
-          <label>role</label>
-          <select className="border border-gray-300 rounded-md py-2 px-4" name="role" value={formdata.role} onChange={handleChange}>
-                <option value="">Select your role</option>
-                <option value="user">User</option>
-                <option value="delivery-man">Delivery Man</option>
-                <option value="admin">Admin</option>
-          </select>
           <button className="bg-blue-800 text-amber-50 hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-md" type='submit'>LOGIN</button>
           <p className = "text-sm text-gray-800 text-center mt-4">
             Not yet registered?

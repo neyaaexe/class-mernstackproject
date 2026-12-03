@@ -12,7 +12,7 @@ import Admin from './pages/admin/adminlayout'
 import AdminDashboard from './pages/admin/dashboard'
 import AdminSettings from './pages/admin/settings'
 import AdminUserDetails from './pages/admin/userdetails'
-import AdminDeliveryDetails from './pages/admin/deliverydetails'
+
 
 function App() {
   
@@ -22,12 +22,11 @@ function App() {
            <Route path="/login" element={<Login/>}/>
            <Route path="/register" element={<Register/>}/>
            <Route path="/" element={<Landing/>}/>
-
+            
           <Route path="/admin" element={<Admin/>}>
               <Route path="dashboard" element={<AdminDashboard/>}/>
               <Route path="settings" element={<AdminSettings/>}/>
               <Route path="userdetails" element={<AdminUserDetails/>}/>
-              <Route path="deliverydetails" element={<AdminDeliveryDetails/>}/>
           </Route>
           
          </Routes>

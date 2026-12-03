@@ -20,7 +20,12 @@ function Register()
                     state:data
                 })
             }
+        
+        else{
+            console.log(error.response?.data)
         }
+        }
+
         catch(error)
         {
              console.log(error.response?.data?.message);
@@ -52,13 +57,6 @@ function Register()
                 <label  className="text-black font-serif font-bold">AGE: </label>
                 <input className=" bg-emerald-600 border-b-cyan-900 rounded-2xl" type='number' required placeholder="please enter your age" {...register("age")}/>
                 <p>{errors.age?.message}</p>
-                <label>role</label>
-                <select className="border border-gray-300 rounded-md py-2 px-4" name="role" {...register("role")}>
-                    <option value="">Select your role</option>
-                    <option value="user">User</option>
-                    <option value="delivery-man">Delivery Man</option>
-                    <option value="admin">Admin</option>
-                </select>
                 <p>{errors.role?.message}</p>
                 <button className="bg-green-200 border-2 rounded font-serif p-1.5" type="submit"  >submit</button>                
             </form>

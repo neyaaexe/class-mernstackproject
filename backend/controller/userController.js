@@ -2,6 +2,7 @@ const User = require("../models/user")
 const bcrypt = require("bcrypt")
 const jwt = require("jsonwebtoken")
 const dotenv=require("dotenv")
+dotenv.config();
 const registerUser = async(req,res)=>
 {
     try{
@@ -89,7 +90,6 @@ const loginUser = async(req,res)=>
 
         const token = jwt.sign({
             id:existingemail._id,
-            role:existingemail.role,
         },
         process.env.JWT_SECRET,
         {
