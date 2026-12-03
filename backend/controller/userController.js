@@ -1,6 +1,7 @@
 const User = require("../models/user")
 const bcrypt = require("bcrypt")
 const jwt = require("jsonwebtoken")
+const dotenv=require("dotenv")
 const registerUser = async(req,res)=>
 {
     try{
@@ -98,6 +99,7 @@ const loginUser = async(req,res)=>
         return res.status(200).json({
              success:true,
              message:"login successful",
+             token:token,
              user:{
                 _id:existingemail._id,
                 role:existingemail.role,
