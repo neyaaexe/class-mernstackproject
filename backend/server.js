@@ -10,15 +10,41 @@ connectDB()
 
 const app = express()
 
-app.use(cors())
+const allowedorigins=[
+    "http://localhost:5173"
+]
+
+const corsOption={
+    origin: function(origin,callback)
+    {
+        if(!origin)
+        {
+            return callback(null,true)
+        }
+        if(allowedorigins.includes(origin))
+        {
+            callback(null,true)
+        }
+        else{
+            callback(new Error("Not allowed by CORS"))
+        }
+    },
+    methods:["GET","POST","PUT","DELETE","PATCH"],
+    allowedheader:["Content-Type","Authorization"]
+}
+
+app.use(cors(corsOption))
 app.use(express.json())
 
 const userRoutes = require("./routes/userRoutes");
 const authRoutes = require("./routes/authRoutes");
 const errorhandling=require('./middleware/errorhandling')
 
-app.use("/auth", authRoutes);
-app.use("/users",userRoutes);
+const limit = require("./middleware/ratelimitcontroller")
+
+app.use(limit)
+app.use("/auth",limit, authRoutes);
+app.use("/users",limit,userRoutes);
 app.use(errorhandling)
 
 app.listen(5001,()=>{
