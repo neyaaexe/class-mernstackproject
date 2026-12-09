@@ -66,4 +66,13 @@ app.use("/auth",limit,authRoutes);
 app.use("/users",userRoutes);
 app.use(errorhandling)
 
+if (require.main === module) {
+    const PORT = process.env.PORT || 5001;
+
+    app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+    });
+}
+
+
 module.exports = app;
