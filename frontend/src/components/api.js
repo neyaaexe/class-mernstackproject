@@ -1,6 +1,6 @@
 import axios from 'axios'
 const API = axios.create({
-    baseURL:"https://class-mernstackproject-6v5p.vercel.app/"
+    baseURL:"https://class-mernstackproject-6v5p.vercel.app"
 })
 
 
