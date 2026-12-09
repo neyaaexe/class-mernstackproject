@@ -4,10 +4,10 @@ import Login from './pages/login'
 import Register from './pages/register'
 import Landing from './pages/landing'
 
-import Admin from './pages/admin/adminlayout'
-import AdminDashboard from './pages/admin/dashboard'
-import AdminSettings from './pages/admin/settings'
-import AdminUserDetails from './pages/admin/userdetails'
+import Admin from './pages/Admin/adminlayout'
+import AdminDashboard from './pages/Admin/dashboard'
+import AdminSettings from './pages/Admin/settings'
+import AdminUserDetails from './pages/Admin/userdetails'
 
 
 function App() {
