@@ -40,6 +40,19 @@ const corsOption={
 
 app.use(cors(corsOption))
 app.use(express.json())
+
+app.use(async (req, res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Database connection failed"
+        });
+    }
+});
+
 const router = express.Router()
 
 const userRoutes = require("./routes/userRoutes");
