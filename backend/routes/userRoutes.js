@@ -5,7 +5,7 @@ const authmiddleware = require("../middleware/authmiddleware");
 const authorizedrole = require("../middleware/rolemiddleware");
 
 const { getusers, updateprofile,uploadProfilePhoto,getById, getProfilePhoto } = require("../controller/userController");
-const upload=require('@aws-sdk/client-s3')
+const upload = require("../middleware/uploadmiddleware");
 
 router.get(
     "/getUsers",
@@ -33,7 +33,7 @@ router.post(
     uploadProfilePhoto
 )
 
-route.get(
+router.get(
     "/get-profile-photo",
     authmiddleware,
     getProfilePhoto

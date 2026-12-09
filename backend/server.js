@@ -6,14 +6,16 @@ const cors = require("cors")
 const connectDB = require("./config/db")
 const dotenv = require("dotenv")
 dotenv.config()
-connectDB()
+
 
 
 
 const app = express()
+app.set("trust proxy", 1)
 
-const allowedorigins=[
-    "http://localhost:5173"
+const allowedorigins = [
+    "http://localhost:5173",
+    "https://class-mernstackproject-rdxd.vercel.app"
 ]
 
 const corsOption={
@@ -32,8 +34,9 @@ const corsOption={
         }
     },
     methods:["GET","POST","PUT","DELETE","PATCH"],
-    allowedheader:["Content-Type","Authorization"]
+    allowedHeaders: ["Content-Type", "Authorization"]
 }
+
 
 app.use(cors(corsOption))
 app.use(express.json())
@@ -50,7 +53,4 @@ app.use("/auth",limit,authRoutes);
 app.use("/users",userRoutes);
 app.use(errorhandling)
 
-app.listen(5001,()=>{
-    console.log("Server is running on port 5001")
-
-})
+module.exports = app;
