@@ -60,11 +60,13 @@ const authRoutes = require("./routes/authRoutes");
 const errorhandling=require('./middleware/errorhandling')
 
 const limit = require("./middleware/ratelimitcontroller")
+const taskRoutes = require("./routes/taskRoutes");
 
 app.use(limit)
 app.use("/auth",limit,authRoutes);
 app.use("/users",userRoutes);
 app.use(errorhandling)
+app.use("/tasks", taskRoutes);
 
 if (require.main === module) {
     const PORT = process.env.PORT || 5001;
@@ -73,6 +75,7 @@ if (require.main === module) {
         console.log(`Server running on port ${PORT}`);
     });
 }
+
 
 
 module.exports = app;

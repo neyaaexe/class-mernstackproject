@@ -2286,11 +2286,13 @@ const authRoutes = require("./routes/authRoutes");
 const errorhandling=require('./middleware/errorhandling')
 
 const limit = require("./middleware/ratelimitcontroller")
+const taskRoutes = require("./routes/taskRoutes");
 
 app.use(limit)
 app.use("/auth",limit,authRoutes);
 app.use("/users",userRoutes);
 app.use(errorhandling)
+app.use("/tasks", taskRoutes);
 
 if (require.main === module) {
     const PORT = process.env.PORT || 5001;
@@ -2299,6 +2301,7 @@ if (require.main === module) {
         console.log(`Server running on port ${PORT}`);
     });
 }
+
 
 
 module.exports = app;
@@ -2414,7 +2417,7 @@ const registerUser = async(req,res)=>
     catch(error)
     {
         if(error.name === 'ValidationError') {
-            res.status(400).json({
+            return res.status(400).json({
                 success:false,
                 message:"Validation failed",
                 data:error.message
@@ -2490,6 +2493,134 @@ const loginUser = async(req,res)=>
 }
 
 module.exports={registerUser,loginUser}
+
+========================================
+FILE: D:\project mernstack\backend\controller\taskController.js
+========================================
+const Task = require("../models/task");
+
+const createTask = async (req, res) => {
+    try {
+        const { title, description, dueDate } = req.body;
+
+        if (!title || !dueDate) {
+            return res.status(400).json({
+                success: false,
+                message: "Title and due date are required"
+            });
+        }
+
+        const task = await Task.create({
+            title,
+            description,
+            dueDate,
+            user: req.user.id
+        });
+
+        res.status(201).json({
+            success: true,
+            message: "Task created successfully",
+            data: task
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+const getMyTasks = async (req, res) => {
+    try {
+        const tasks = await Task.find({
+            user: req.user.id
+        }).sort({ createdAt: -1 });
+
+        res.status(200).json({
+            success: true,
+            message: "Tasks retrieved successfully",
+            data: tasks
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+const updateTask = async (req, res) => {
+    try {
+        const { title, description, dueDate, status } = req.body;
+
+        const task = await Task.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                user: req.user.id
+            },
+            {
+                title,
+                description,
+                dueDate,
+                status
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        );
+
+        if (!task) {
+            return res.status(404).json({
+                success: false,
+                message: "Task not found"
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Task updated successfully",
+            data: task
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+const deleteTask = async (req, res) => {
+    try {
+        const task = await Task.findOneAndDelete({
+            _id: req.params.id,
+            user: req.user.id
+        });
+
+        if (!task) {
+            return res.status(404).json({
+                success: false,
+                message: "Task not found"
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Task deleted successfully"
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+module.exports = { createTask,getMyTasks,updateTask ,deleteTask};
 
 ========================================
 FILE: D:\project mernstack\backend\controller\userController.js
@@ -2879,6 +3010,47 @@ const upload = multer({
 module.exports = upload;
 
 ========================================
+FILE: D:\project mernstack\backend\models\task.js
+========================================
+
+const mongoose = require("mongoose");
+
+const taskSchema = new mongoose.Schema({
+    title: {
+        type: String,
+        required: true,
+        trim: true
+    },
+
+    description: {
+        type: String,
+        trim: true,
+        default: ""
+    },
+
+    dueDate: {
+        type: Date,
+        required: true
+    },
+
+    status: {
+        type: String,
+        enum: ["pending", "ongoing", "completed"],
+        default: "pending"
+    },
+
+    user: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true
+    }
+
+}, { timestamps: true });
+
+module.exports = mongoose.model("Task", taskSchema);
+
+
+========================================
 FILE: D:\project mernstack\backend\models\user.js
 ========================================
 const mongoose = require("mongoose");
@@ -2929,6 +3101,35 @@ const { registerUser, loginUser } = require("../controller/authController");
 
 router.post("/login", loginUser);
 router.post("/register", registerUser);
+
+module.exports = router;
+
+========================================
+FILE: D:\project mernstack\backend\routes\taskRoutes.js
+========================================
+const express = require("express");
+const router = express.Router();
+
+const authmiddleware = require("../middleware/authmiddleware");
+
+const {
+    createTask,
+    getMyTasks,
+    updateTask,
+    deleteTask
+} = require("../controller/taskController");
+
+// Create a task
+router.post("/create", authmiddleware, createTask);
+
+// Get logged-in user's tasks
+router.get("/my-tasks", authmiddleware, getMyTasks);
+
+// Update a task
+router.patch("/:id", authmiddleware, updateTask);
+
+// Delete a task
+router.delete("/:id", authmiddleware, deleteTask);
 
 module.exports = router;
 
