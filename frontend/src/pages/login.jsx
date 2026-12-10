@@ -32,17 +32,22 @@ function Login()
                 const decode = jwtDecode(response.data.token)
                 console.log(decode)
 
-                if(decode.role==="admin")
+                if(decode.role === "admin")
                 {
-                    alert("authorized admin page")
+                    alert("Admin login successful")
                     navigate("/admin/dashboard")
                 }
-                else{
-                    alert("you don't have authorization")
+                else if(decode.role === "user")
+                {
+                    alert("User login successful")
+                    navigate("/user/dashboard")
+                }
+                else
+                {
+                    localStorage.removeItem("token")
+                    alert("Invalid user role")
                     navigate("/login")
                 }
-
-                alert("login successful")
          
             }
             else

@@ -10,6 +10,12 @@ import AdminSettings from './pages/Admin/settings'
 import AdminUserDetails from './pages/Admin/userdetails'
 
 
+import UserLayout from './pages/User/userlayout'
+import UserDashboard from './pages/User/dashboard'
+import UserTasks from './pages/User/tasks'
+import UserSettings from './pages/User/settings'
+
+
 function App() {
   
   return (
@@ -25,6 +31,12 @@ function App() {
               <Route path="userdetails" element={<AdminUserDetails/>}/>
           </Route>
           
+          <Route path="/user" element={<UserLayout/>}>
+              <Route path="dashboard" element={<UserDashboard/>}/>
+              <Route path="tasks" element={<UserTasks/>}/>
+              <Route path="settings" element={<UserSettings/>}/>
+          </Route>
+
          </Routes>
       </BrowserRouter>
   )

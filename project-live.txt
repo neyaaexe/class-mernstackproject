@@ -5506,6 +5506,12 @@ import AdminSettings from './pages/Admin/settings'
 import AdminUserDetails from './pages/Admin/userdetails'
 
 
+import UserLayout from './pages/User/userlayout'
+import UserDashboard from './pages/User/dashboard'
+import UserTasks from './pages/User/tasks'
+import UserSettings from './pages/User/settings'
+
+
 function App() {
   
   return (
@@ -5521,6 +5527,12 @@ function App() {
               <Route path="userdetails" element={<AdminUserDetails/>}/>
           </Route>
           
+          <Route path="/user" element={<UserLayout/>}>
+              <Route path="dashboard" element={<UserDashboard/>}/>
+              <Route path="tasks" element={<UserTasks/>}/>
+              <Route path="settings" element={<UserSettings/>}/>
+          </Route>
+
          </Routes>
       </BrowserRouter>
   )
@@ -5689,17 +5701,22 @@ function Login()
                 const decode = jwtDecode(response.data.token)
                 console.log(decode)
 
-                if(decode.role==="admin")
+                if(decode.role === "admin")
                 {
-                    alert("authorized admin page")
+                    alert("Admin login successful")
                     navigate("/admin/dashboard")
                 }
-                else{
-                    alert("you don't have authorization")
+                else if(decode.role === "user")
+                {
+                    alert("User login successful")
+                    navigate("/user/dashboard")
+                }
+                else
+                {
+                    localStorage.removeItem("token")
+                    alert("Invalid user role")
                     navigate("/login")
                 }
-
-                alert("login successful")
          
             }
             else
@@ -5944,3 +5961,64 @@ function AdminUserDetails()
     )
 }
 export default AdminUserDetails
+
+========================================
+FILE: D:\project mernstack\frontend\src\pages\User\dashboard.jsx
+========================================
+
+
+========================================
+FILE: D:\project mernstack\frontend\src\pages\User\settings.jsx
+========================================
+
+
+========================================
+FILE: D:\project mernstack\frontend\src\pages\User\tasks.jsx
+========================================
+
+
+========================================
+FILE: D:\project mernstack\frontend\src\pages\User\userlayout.jsx
+========================================
+
+import { Link, Outlet } from "react-router-dom"
+
+function UserLayout()
+{
+    return(
+        <>
+        <div className="flex min-h-screen bg-fuchsia-50">
+
+            <aside className="w-64 bg-fuchsia-200 text-black font-bold font-serif flex flex-col">
+
+                <h1 className="text-2xl font-extrabold font-serif mb-10">
+                    USER PANEL
+                </h1>
+
+                <nav className="flex flex-col gap-4">
+                    <Link to="/user/dashboard" className="p-3 rounded-lg hover:bg-fuchsia-700">
+                        Dashboard
+                    </Link>
+
+                    <Link to="/user/tasks" className="p-3 rounded-lg hover:bg-fuchsia-700">
+                        Tasks
+                    </Link>
+
+                    <Link to="/user/settings" className="p-3 rounded-lg hover:bg-fuchsia-700">
+                        Settings
+                    </Link>
+                </nav>
+
+            </aside>
+
+            <main className="flex-1 p-8">
+                <Outlet />
+            </main>
+
+        </div>
+        </>
+    )
+}
+
+export default UserLayout
+
