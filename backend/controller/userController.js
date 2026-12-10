@@ -12,105 +12,105 @@ const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const dotenv=require("dotenv")
 dotenv.config();
 
+const getusers = async (req, res) => {
+    try {
+        const users = await User.find({}).select("-password");
 
-
-const getusers = async(req,res)=>
-{
-    try{
-        const users = await User.find(req.user.id).select("-password")
-        res.status(200).json({
-            success:true,
-            message:"users fetched successfully",
-            data:users
-        })
-    }
-       
-    catch(error)
-    {
-        res.status(500).json({
-            success:false,
-            message:"failed to fetch users",
-            data:error.message
-        })
-    }
-}
-
-const getById=async(req,res)=>
-{
-    try{
-        const user = await User.findById().select("-password")
         return res.status(200).json({
-            success:true,
-            message:"the id has been gotten successfully",
-            data:user
-        })
-    }
-    catch(error){
+            success: true,
+            message: "Users fetched successfully",
+            data: users
+        });
+    } catch (error) {
         return res.status(500).json({
-            success:false,
-            message:response.error
-        })
+            success: false,
+            message: "Failed to fetch users",
+            data: error.message
+        });
     }
-}
+};
 
-const updateprofile=async (req,res,next)=>{
-    try{
-        const {id,email,name,age}=req.body
-        const update={}
+const getById = async (req, res) => {
+    try {
+        const user = await User.findById(req.params.id).select("-password");
 
-        if(id!==undefined) {
-            return res.status(400).json({
-                success:false,
-                message:'need id to update'
-            })
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
         }
-
-        if(email!==undefined) update.email=email
-        if(name!==undefined) update.name=name
-        if(age!==undefined) update.age=age
-        
-        if(Object.keys(update).length===0)
-        {
-            return res.status(400).json({
-                success:false,
-                message:'the user details are undefined'
-            })
-        }
-
-        console.log(update)
-
-        const updateduser= await User.findByIdAndUpdate(
-            id,
-            update,
-            {
-                new:true,
-                runValidators:true
-            }
-        ).select("-password")
 
         return res.status(200).json({
-            success:true,
-            message:"profile updated successfully",
-            data:updateduser
-        })
-
+            success: true,
+            message: "User fetched successfully",
+            data: user
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch user",
+            data: error.message
+        });
     }
-    catch(error)
-    {  
-        if(error.code===11000)
-        {
-            return res.status(409).json({
-                success:false,
-                message:'the mongodb error'
-            })
+};
+
+const updateprofile = async (req, res) => {
+    try {
+        const { name, email, age } = req.body;
+
+        const updates = {};
+
+        if (name !== undefined) updates.name = name;
+        if (email !== undefined) updates.email = email;
+        if (age !== undefined) updates.age = age;
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide at least one field to update"
+            });
         }
 
-       console.log("AUTH ERROR:", error.message)
+        const updatedUser = await User.findByIdAndUpdate(
+            req.user.id,
+            updates,
+            {
+                new: true,
+                runValidators: true
+            }
+        ).select("-password");
 
+        if (!updatedUser) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Profile updated successfully",
+            data: updatedUser
+        });
+
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "Email already exists"
+            });
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
     }
-}
+};
 
-const uploadProfilePhoto = async (req, res) => {
+
+const uploadProfilePhoto = async (req, res,next) => {
   try {
     // Check whether an image was uploaded
     if (!req.file) {
@@ -210,4 +210,30 @@ const getProfilePhoto = async (req, res) => {
   }
 };
 
-module.exports = {getusers,getById, updateprofile, uploadProfilePhoto, getProfilePhoto}
+
+const getMyProfile = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id).select("-password");
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Profile fetched successfully",
+            data: user
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
+module.exports = {getusers,getById, updateprofile, uploadProfilePhoto, getProfilePhoto,getMyProfile}

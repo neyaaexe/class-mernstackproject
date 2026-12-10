@@ -2508,105 +2508,105 @@ const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const dotenv=require("dotenv")
 dotenv.config();
 
+const getusers = async (req, res) => {
+    try {
+        const users = await User.find({}).select("-password");
 
-
-const getusers = async(req,res)=>
-{
-    try{
-        const users = await User.find(req.user.id).select("-password")
-        res.status(200).json({
-            success:true,
-            message:"users fetched successfully",
-            data:users
-        })
-    }
-       
-    catch(error)
-    {
-        res.status(500).json({
-            success:false,
-            message:"failed to fetch users",
-            data:error.message
-        })
-    }
-}
-
-const getById=async(req,res)=>
-{
-    try{
-        const user = await User.findById().select("-password")
         return res.status(200).json({
-            success:true,
-            message:"the id has been gotten successfully",
-            data:user
-        })
-    }
-    catch(error){
+            success: true,
+            message: "Users fetched successfully",
+            data: users
+        });
+    } catch (error) {
         return res.status(500).json({
-            success:false,
-            message:response.error
-        })
+            success: false,
+            message: "Failed to fetch users",
+            data: error.message
+        });
     }
-}
+};
 
-const updateprofile=async (req,res,next)=>{
-    try{
-        const {id,email,name,age}=req.body
-        const update={}
+const getById = async (req, res) => {
+    try {
+        const user = await User.findById(req.params.id).select("-password");
 
-        if(id!==undefined) {
-            return res.status(400).json({
-                success:false,
-                message:'need id to update'
-            })
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
         }
-
-        if(email!==undefined) update.email=email
-        if(name!==undefined) update.name=name
-        if(age!==undefined) update.age=age
-        
-        if(Object.keys(update).length===0)
-        {
-            return res.status(400).json({
-                success:false,
-                message:'the user details are undefined'
-            })
-        }
-
-        console.log(update)
-
-        const updateduser= await User.findByIdAndUpdate(
-            id,
-            update,
-            {
-                new:true,
-                runValidators:true
-            }
-        ).select("-password")
 
         return res.status(200).json({
-            success:true,
-            message:"profile updated successfully",
-            data:updateduser
-        })
-
+            success: true,
+            message: "User fetched successfully",
+            data: user
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch user",
+            data: error.message
+        });
     }
-    catch(error)
-    {  
-        if(error.code===11000)
-        {
-            return res.status(409).json({
-                success:false,
-                message:'the mongodb error'
-            })
+};
+
+const updateprofile = async (req, res) => {
+    try {
+        const { name, email, age } = req.body;
+
+        const updates = {};
+
+        if (name !== undefined) updates.name = name;
+        if (email !== undefined) updates.email = email;
+        if (age !== undefined) updates.age = age;
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide at least one field to update"
+            });
         }
 
-       console.log("AUTH ERROR:", error.message)
+        const updatedUser = await User.findByIdAndUpdate(
+            req.user.id,
+            updates,
+            {
+                new: true,
+                runValidators: true
+            }
+        ).select("-password");
 
+        if (!updatedUser) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Profile updated successfully",
+            data: updatedUser
+        });
+
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "Email already exists"
+            });
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
     }
-}
+};
 
-const uploadProfilePhoto = async (req, res) => {
+
+const uploadProfilePhoto = async (req, res,next) => {
   try {
     // Check whether an image was uploaded
     if (!req.file) {
@@ -2706,7 +2706,33 @@ const getProfilePhoto = async (req, res) => {
   }
 };
 
-module.exports = {getusers,getById, updateprofile, uploadProfilePhoto, getProfilePhoto}
+
+const getMyProfile = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id).select("-password");
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Profile fetched successfully",
+            data: user
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
+module.exports = {getusers,getById, updateprofile, uploadProfilePhoto, getProfilePhoto,getMyProfile}
 
 ========================================
 FILE: D:\project mernstack\backend\middleware\authmiddleware.js
@@ -2915,7 +2941,7 @@ const router = express.Router();
 const authmiddleware = require("../middleware/authmiddleware");
 const authorizedrole = require("../middleware/rolemiddleware");
 
-const { getusers, updateprofile,uploadProfilePhoto,getById, getProfilePhoto } = require("../controller/userController");
+const { getusers, updateprofile,uploadProfilePhoto,getById, getProfilePhoto,getMyProfile } = require("../controller/userController");
 const upload = require("../middleware/uploadmiddleware");
 
 router.get(
@@ -2933,7 +2959,7 @@ router.get("/getById",
 router.patch(
     "/updateprofile",
     authmiddleware,
-    authorizedrole("user"),
+    authorizedrole("user", "admin"),
     updateprofile
 )
 
@@ -2950,6 +2976,11 @@ router.get(
     getProfilePhoto
 )
 
+router.get(
+    "/my-profile",
+    authmiddleware,
+    getMyProfile
+);
 
 module.exports = router;
 
@@ -5574,13 +5605,257 @@ FILE: D:\project mernstack\frontend\src\assets\vite.svg
 ========================================
 FILE: D:\project mernstack\frontend\src\components\api.js
 ========================================
+
 import axios from 'axios'
 
 const API = axios.create({
-    baseURL: "https://vercel.com/neyaa/class-mernstackproject"
+    baseURL: "https://class-mernstackproject.vercel.app"
 })
 
 export default API
+
+
+========================================
+FILE: D:\project mernstack\frontend\src\components\ProfileSettings.jsx
+========================================
+
+import { useEffect, useState } from "react";
+import API from "./api";
+
+function ProfileSettings({ role }) {
+    const [profile, setProfile] = useState({
+        name: "",
+        email: "",
+        age: ""
+    });
+
+    const [photo, setPhoto] = useState("");
+    const [selectedFile, setSelectedFile] = useState(null);
+    const [loading, setLoading] = useState(false);
+
+    const token = localStorage.getItem("token");
+
+    const headers = {
+        Authorization: `Bearer ${token}`
+    };
+
+    const fetchProfile = async () => {
+        try {
+            const response = await API.get("/users/my-profile", {
+                headers
+            });
+
+            setProfile({
+                name: response.data.data.name || "",
+                email: response.data.data.email || "",
+                age: response.data.data.age || ""
+            });
+        } catch (error) {
+            alert(error.response?.data?.message || error.message);
+        }
+    };
+
+    const fetchPhoto = async () => {
+        try {
+            const response = await API.get("/users/get-profile-photo", {
+                headers
+            });
+
+            setPhoto(response.data.imageUrl);
+        } catch (error) {
+            setPhoto("");
+        }
+    };
+
+    useEffect(() => {
+        fetchProfile();
+        fetchPhoto();
+    }, []);
+
+    const handleChange = (e) => {
+        setProfile({
+            ...profile,
+            [e.target.name]: e.target.value
+        });
+    };
+
+    const updateProfile = async (e) => {
+        e.preventDefault();
+
+        try {
+            setLoading(true);
+
+            const response = await API.patch(
+                "/users/updateprofile",
+                profile,
+                { headers }
+            );
+
+            alert(response.data.message);
+            fetchProfile();
+        } catch (error) {
+            alert(error.response?.data?.message || error.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const uploadPhoto = async () => {
+        if (!selectedFile) {
+            alert("Please select a photo first");
+            return;
+        }
+
+        try {
+            const formData = new FormData();
+            formData.append("profilePhoto", selectedFile);
+
+            const response = await API.post(
+                "/users/upload-profile-photo",
+                formData,
+                { headers }
+            );
+
+            alert(response.data.message);
+
+            setSelectedFile(null);
+            fetchPhoto();
+        } catch (error) {
+            alert(error.response?.data?.message || error.message);
+        }
+    };
+
+    return (
+        <div className="space-y-6">
+
+            <div>
+                <h1 className="text-3xl font-extrabold text-fuchsia-900 font-serif">
+                    {role} Settings
+                </h1>
+
+                <p className="text-gray-600 mt-2">
+                    Manage your profile and account information.
+                </p>
+            </div>
+
+            <div className="bg-white rounded-2xl shadow-md p-6">
+
+                <h2 className="text-xl font-bold text-fuchsia-800 mb-5">
+                    Profile Photo
+                </h2>
+
+                <div className="flex flex-col sm:flex-row items-center gap-6">
+
+                    {photo ? (
+                        <img
+                            src={photo}
+                            alt="Profile"
+                            className="w-28 h-28 rounded-full object-cover border-4 border-fuchsia-200"
+                        />
+                    ) : (
+                        <div className="w-28 h-28 rounded-full bg-fuchsia-100 flex items-center justify-center text-fuchsia-700 text-3xl font-bold">
+                            {profile.name.charAt(0).toUpperCase()}
+                        </div>
+                    )}
+
+                    <div className="space-y-3">
+                        <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) =>
+                                setSelectedFile(e.target.files[0])
+                            }
+                        />
+
+                        <button
+                            type="button"
+                            onClick={uploadPhoto}
+                            className="bg-fuchsia-700 text-white px-5 py-2 rounded-lg hover:bg-fuchsia-900"
+                        >
+                            Upload Photo
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+            <div className="bg-white rounded-2xl shadow-md p-6">
+
+                <h2 className="text-xl font-bold text-fuchsia-800 mb-5">
+                    Personal Information
+                </h2>
+
+                <form onSubmit={updateProfile} className="space-y-4">
+
+                    <div>
+                        <label className="block font-semibold mb-2">
+                            Full Name
+                        </label>
+
+                        <input
+                            type="text"
+                            name="name"
+                            value={profile.name}
+                            onChange={handleChange}
+                            className="w-full border border-fuchsia-200 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+                        />
+                    </div>
+
+                    <div>
+                        <label className="block font-semibold mb-2">
+                            Email Address
+                        </label>
+
+                        <input
+                            type="email"
+                            name="email"
+                            value={profile.email}
+                            onChange={handleChange}
+                            className="w-full border border-fuchsia-200 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+                        />
+                    </div>
+
+                    <div>
+                        <label className="block font-semibold mb-2">
+                            Age
+                        </label>
+
+                        <input
+                            type="number"
+                            name="age"
+                            value={profile.age}
+                            onChange={handleChange}
+                            className="w-full border border-fuchsia-200 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+                        />
+                    </div>
+
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className="bg-fuchsia-700 text-white px-6 py-3 rounded-lg font-bold hover:bg-fuchsia-900 disabled:opacity-50"
+                    >
+                        {loading ? "Saving..." : "Save Changes"}
+                    </button>
+
+                </form>
+            </div>
+
+            <div className="bg-white rounded-2xl shadow-md p-6">
+                <h2 className="text-xl font-bold text-fuchsia-800">
+                    Account Information
+                </h2>
+
+                <p className="mt-3 text-gray-600">
+                    Account Role: <span className="font-bold">{role}</span>
+                </p>
+            </div>
+
+        </div>
+    );
+}
+
+export default ProfileSettings;
+
 
 ========================================
 FILE: D:\project mernstack\frontend\src\components\FormSchema\registerschema
@@ -5939,15 +6214,14 @@ export default AdminDashboard
 ========================================
 FILE: D:\project mernstack\frontend\src\pages\Admin\settings.jsx
 ========================================
-function AdminSettings()
-{
-    return(
-        <>
-        <div className="text-fuchsia-800 font-extrabold font-sans">ADMIN SETTING PAGE</div>
-        </>
-    )
+import ProfileSettings from "../../components/ProfileSettings";
+
+function AdminSettings() {
+    return <ProfileSettings role="Admin" />;
 }
-export default AdminSettings 
+
+export default AdminSettings;
+
 
 ========================================
 FILE: D:\project mernstack\frontend\src\pages\Admin\userdetails.jsx
@@ -5966,15 +6240,61 @@ export default AdminUserDetails
 FILE: D:\project mernstack\frontend\src\pages\User\dashboard.jsx
 ========================================
 
+function UserDashboard()
+{
+    return(
+        <>
+            <div className="bg-white rounded-xl shadow-md p-6">
+                <h1 className="text-3xl font-bold text-fuchsia-800">
+                    User Dashboard
+                </h1>
+
+                <p className="text-gray-600 mt-2">
+                    Welcome to your dashboard!
+                </p>
+            </div>
+        </>
+    )
+}
+
+export default UserDashboard
+
 
 ========================================
 FILE: D:\project mernstack\frontend\src\pages\User\settings.jsx
 ========================================
+import ProfileSettings from "../../components/ProfileSettings";
+
+function UserSettings() {
+    return <ProfileSettings role="User" />;
+}
+
+export default UserSettings;
+
 
 
 ========================================
 FILE: D:\project mernstack\frontend\src\pages\User\tasks.jsx
 ========================================
+
+function UserTasks()
+{
+    return(
+        <>
+            <div className="bg-white rounded-xl shadow-md p-6">
+                <h1 className="text-3xl font-bold text-fuchsia-800">
+                    My Tasks
+                </h1>
+
+                <p className="text-gray-600 mt-2">
+                    View and manage your assigned tasks here.
+                </p>
+            </div>
+        </>
+    )
+}
+
+export default UserTasks
 
 
 ========================================

@@ -1,9 +1,7 @@
-function AdminSettings()
-{
-    return(
-        <>
-        <div className="text-fuchsia-800 font-extrabold font-sans">ADMIN SETTING PAGE</div>
-        </>
-    )
+import ProfileSettings from "../../components/ProfileSettings";
+
+function AdminSettings() {
+    return <ProfileSettings role="Admin" />;
 }
-export default AdminSettings 
+
+export default AdminSettings;
