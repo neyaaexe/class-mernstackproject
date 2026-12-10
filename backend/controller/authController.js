@@ -6,7 +6,7 @@ dotenv.config();
 const registerUser = async(req,res)=>
 {
     try{
-        const {name,email,password,age,role}=req.body
+        const {name,email,password,age}=req.body
 
         const hashedpassword=await bcrypt.hash(password,10)
         
@@ -15,7 +15,7 @@ const registerUser = async(req,res)=>
             email,
             password : hashedpassword,
             age,
-            role
+            role:"user"
         })
         
         const existinguser = await User.findOne({email})
