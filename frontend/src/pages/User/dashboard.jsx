@@ -1,47 +1,53 @@
-
 import { useEffect, useState } from "react";
-import API from "../../components/api";
+import { useLocation } from "react-router-dom";
+import API from "../components/api";
 
-function UserDashboard() {
+function UserDashboard()
+{
+    const location = useLocation();
 
-    const [tasks, setTasks] = useState([]);
+    const [userdata, setUserdata] = useState("");
+    const [count, setCount] = useState(0);
+
+    // Team states
     const [teams, setTeams] = useState([]);
+    const [showCreateForm, setShowCreateForm] = useState(false);
+    const [teamData, setTeamData] = useState({
+        name: "",
+        description: ""
+    });
 
-    const [loading, setLoading] = useState(true);
-    const [teamLoading, setTeamLoading] = useState(true);
+    const [createdTeam, setCreatedTeam] = useState(null);
+    const [loading, setLoading] = useState(false);
 
-    // Fetch personal tasks
-    const fetchTasks = async () => {
+    // Get user information
+    function user()
+    {
+        setUserdata(location.state);
+        console.log("USER DATA:", location.state);
+    }
+
+    // Monitor counter
+    useEffect(() => {
+        console.log("COUNT:", count);
+    }, [count]);
+
+    // Test API endpoint
+    const checkendpoint = async () => {
         try {
-            const token = localStorage.getItem("token");
-
-            const response = await API.get("/tasks/my-tasks", {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
-
-            if (response.data.success) {
-                setTasks(response.data.data);
-            }
-
-        } catch (error) {
-            console.log(error);
-
-            if (error.response) {
-                alert(error.response.data.message);
-            } else {
-                alert("Unable to connect to the server");
-            }
-
-        } finally {
-            setLoading(false);
+            const response = await API.get("/api/get");
+            console.log(response.data);
+        }
+        catch(error) {
+            console.log(error.response?.data || error.message);
         }
     };
 
     // Fetch teams
     const fetchTeams = async () => {
         try {
+            setLoading(true);
+
             const token = localStorage.getItem("token");
 
             const response = await API.get("/teams/my-teams", {
@@ -54,176 +60,313 @@ function UserDashboard() {
                 setTeams(response.data.data);
             }
 
-        } catch (error) {
-            console.log(error);
-
-            if (error.response) {
-                alert(error.response.data.message);
-            } else {
-                alert("Unable to connect to the server");
-            }
-
-        } finally {
-            setTeamLoading(false);
+        }
+        catch(error) {
+            console.log("FETCH TEAMS ERROR:", error);
+        }
+        finally {
+            setLoading(false);
         }
     };
 
+    // Load teams when component opens
     useEffect(() => {
-        fetchTasks();
         fetchTeams();
     }, []);
 
-    const pending = tasks.filter(task => task.status === "pending").length;
+    // Handle team form inputs
+    const handleTeamChange = (e) => {
+        setTeamData({
+            ...teamData,
+            [e.target.name]: e.target.value
+        });
+    };
 
-    const ongoing = tasks.filter(task => task.status === "ongoing").length;
+    // Create team
+    const createTeam = async (e) => {
+        e.preventDefault();
 
-    const completed = tasks.filter(task => task.status === "completed").length;
+        try {
+            const token = localStorage.getItem("token");
 
-    const recentTasks = [...tasks].slice(0, 5);
+            const response = await API.post(
+                "/teams/create",
+                teamData,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
 
-    return (
-        <div className="space-y-6">
+            if (response.data.success) {
 
-            <div className="bg-white rounded-xl shadow-md p-6">
+                alert("Team created successfully!");
+
+                setCreatedTeam(response.data.data);
+
+                setTeamData({
+                    name: "",
+                    description: ""
+                });
+
+                setShowCreateForm(false);
+
+                fetchTeams();
+            }
+
+        }
+        catch(error) {
+            console.log("CREATE TEAM ERROR:", error);
+
+            alert(
+                error.response?.data?.message ||
+                "Unable to create team"
+            );
+        }
+    };
+
+    return(
+        <div className="min-h-screen bg-fuchsia-50 p-6">
+
+            {/* Dashboard heading */}
+
+            <div className="bg-white rounded-xl shadow-md p-6 mb-6">
+
                 <h1 className="text-3xl font-bold text-fuchsia-800">
-                    User Dashboard
+                    Dashboard
                 </h1>
 
                 <p className="text-gray-600 mt-2">
                     Welcome to your dashboard!
                 </p>
-            </div>
 
-            {/* Personal Task Statistics */}
+                <button
+                    type="button"
+                    onClick={user}
+                    className="bg-emerald-800 text-white rounded-md px-4 py-2 mt-4"
+                >
+                    Get User Data
+                </button>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-
-                <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-yellow-500">
-                    <h2 className="text-gray-500 font-medium">Pending Tasks</h2>
-                    <p className="text-3xl font-bold mt-2">{pending}</p>
-                </div>
-
-                <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-blue-500">
-                    <h2 className="text-gray-500 font-medium">Ongoing Tasks</h2>
-                    <p className="text-3xl font-bold mt-2">{ongoing}</p>
-                </div>
-
-                <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-green-500">
-                    <h2 className="text-gray-500 font-medium">Completed Tasks</h2>
-                    <p className="text-3xl font-bold mt-2">{completed}</p>
-                </div>
+                {userdata && (
+                    <p className="mt-2 text-gray-600">
+                        User: {JSON.stringify(userdata)}
+                    </p>
+                )}
 
             </div>
 
-            {/* My Team Projects */}
+            {/* Counter */}
+
+            <div className="bg-white rounded-xl shadow-md p-6 mb-6">
+
+                <h2 className="text-xl font-bold text-fuchsia-800">
+                    Counter: {count}
+                </h2>
+
+                <button
+                    type="button"
+                    onClick={() => setCount(count => count + 1)}
+                    className="text-white bg-amber-500 px-5 py-2 rounded-md mt-3"
+                >
+                    Increase Count
+                </button>
+
+            </div>
+
+            {/* API test */}
+
+            <div className="bg-white rounded-xl shadow-md p-6 mb-6">
+
+                <button
+                    type="button"
+                    onClick={checkendpoint}
+                    className="bg-blue-800 text-white px-5 py-2 rounded-md"
+                >
+                    Test API
+                </button>
+
+            </div>
+
+            {/* Team Projects */}
 
             <div className="bg-white rounded-xl shadow-md p-6">
 
-                <div className="flex justify-between items-center mb-5">
+                <div className="flex justify-between items-center flex-wrap gap-3">
 
                     <div>
-                        <h2 className="text-xl font-bold text-fuchsia-800">
+                        <h2 className="text-2xl font-bold text-fuchsia-800">
                             My Team Projects
                         </h2>
 
-                        <p className="text-gray-500 text-sm mt-1">
-                            Teams you have created or joined.
+                        <p className="text-gray-500 mt-1">
+                            Create and manage your teams.
                         </p>
                     </div>
 
+                    <button
+                        type="button"
+                        onClick={() => setShowCreateForm(true)}
+                        className="bg-fuchsia-700 text-white px-4 py-2 rounded-md hover:bg-fuchsia-800"
+                    >
+                        + Create Team
+                    </button>
+
                 </div>
 
-                {teamLoading ? (
-                    <p className="text-gray-500">Loading teams...</p>
-                ) : teams.length === 0 ? (
-                    <p className="text-gray-500">
-                        You haven't joined any teams yet.
-                    </p>
-                ) : (
+                {/* Create Team Form */}
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {showCreateForm && (
 
-                        {teams.map(team => (
+                    <form
+                        onSubmit={createTeam}
+                        className="mt-6 border border-gray-200 rounded-xl p-5 space-y-4 bg-fuchsia-50"
+                    >
 
-                            <div
-                                key={team._id}
-                                className="border border-gray-200 rounded-xl p-5 hover:shadow-md transition"
+                        <h3 className="text-xl font-bold text-fuchsia-800">
+                            Create New Team
+                        </h3>
+
+                        <div>
+
+                            <label className="block mb-2 font-medium">
+                                Team Name
+                            </label>
+
+                            <input
+                                type="text"
+                                name="name"
+                                value={teamData.name}
+                                onChange={handleTeamChange}
+                                placeholder="Enter team name"
+                                required
+                                className="w-full border rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
+                            />
+
+                        </div>
+
+                        <div>
+
+                            <label className="block mb-2 font-medium">
+                                Description
+                            </label>
+
+                            <textarea
+                                name="description"
+                                value={teamData.description}
+                                onChange={handleTeamChange}
+                                placeholder="Describe your team"
+                                rows="3"
+                                className="w-full border rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
+                            />
+
+                        </div>
+
+                        <div className="flex gap-3">
+
+                            <button
+                                type="submit"
+                                className="bg-fuchsia-700 text-white px-5 py-2 rounded-md hover:bg-fuchsia-800"
                             >
+                                Create
+                            </button>
 
-                                <h3 className="text-lg font-bold text-gray-800">
-                                    {team.name || team.team?.name}
-                                </h3>
+                            <button
+                                type="button"
+                                onClick={() => setShowCreateForm(false)}
+                                className="bg-gray-300 text-gray-800 px-5 py-2 rounded-md hover:bg-gray-400"
+                            >
+                                Cancel
+                            </button>
 
-                                <p className="text-sm text-gray-500 mt-2">
-                                    {team.description || team.team?.description || "No description available."}
-                                </p>
+                        </div>
 
-                                <div className="mt-4">
+                    </form>
 
-                                    <span className={`text-xs font-semibold px-3 py-1 rounded-full ${
-                                        (team.role || team.memberRole) === "leader"
-                                            ? "bg-purple-100 text-purple-700"
-                                            : "bg-blue-100 text-blue-700"
-                                    }`}>
-                                        {(team.role || team.memberRole) || "Member"}
-                                    </span>
+                )}
 
-                                </div>
+                {/* Generated Join Code */}
 
-                            </div>
+                {createdTeam && (
 
-                        ))}
+                    <div className="mt-5 bg-green-50 border border-green-300 rounded-xl p-5">
+
+                        <h3 className="font-bold text-green-800">
+                            Team created successfully!
+                        </h3>
+
+                        <p className="text-gray-700 mt-2">
+                            Your team join code:
+                        </p>
+
+                        <p className="text-xl font-bold text-green-800 mt-2">
+                            {createdTeam.joinCode}
+                        </p>
 
                     </div>
 
                 )}
 
+                {/* Team List */}
+
+                <div className="mt-6">
+
+                    <h3 className="text-lg font-bold text-gray-800 mb-4">
+                        Your Teams
+                    </h3>
+
+                    {loading ? (
+
+                        <p className="text-gray-500">
+                            Loading teams...
+                        </p>
+
+                    ) : teams.length === 0 ? (
+
+                        <p className="text-gray-500">
+                            You haven't created or joined any teams yet.
+                        </p>
+
+                    ) : (
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                            {teams.map((team, index) => {
+
+                                const teamDetails = team.team || team;
+
+                                return (
+
+                                    <div
+                                        key={team._id || teamDetails._id || index}
+                                        className="border rounded-xl p-5 hover:shadow-md transition"
+                                    >
+
+                                        <h3 className="text-xl font-bold text-fuchsia-800">
+                                            {teamDetails.name}
+                                        </h3>
+
+                                        <p className="text-gray-500 mt-2">
+                                            {teamDetails.description || "No description available."}
+                                        </p>
+
+                                        <p className="text-sm mt-3 font-medium capitalize">
+                                            Role: {team.role || team.memberRole || "Member"}
+                                        </p>
+
+                                    </div>
+
+                                );
+                            })}
+
+                        </div>
+
+                    )}
+
+                </div>
+
             </div>
-
-            {/* Recent Personal Tasks */}
-
-            <div className="bg-white rounded-xl shadow-md p-6">
-
-                <h2 className="text-xl font-bold text-fuchsia-800 mb-4">
-                    Recent Tasks
-                </h2>
-
-                {loading ? (
-                    <p className="text-gray-500">Loading tasks...</p>
-                ) : recentTasks.length === 0 ? (
-                    <p className="text-gray-500">You haven't created any tasks yet.</p>
-                ) : (
-
-                    <div className="space-y-4">
-
-                        {recentTasks.map(task => (
-
-                            <div key={task._id} className="flex justify-between items-center border-b pb-3">
-
-                                <div>
-                                    <h3 className="font-semibold text-gray-800">
-                                        {task.title}
-                                    </h3>
-
-                                    <p className="text-sm text-gray-500">
-                                        Due: {new Date(task.dueDate).toLocaleDateString()}
-                                    </p>
-                                </div>
-
-                                <span className="text-sm font-medium capitalize">
-                                    {task.status}
-                                </span>
-
-                            </div>
-
-                        ))}
-
-                    </div>
-
-                )}
-
-            </div>
-
         </div>
     );
 }
