@@ -25,8 +25,13 @@ function Login()
                 password: formdata.password
             })
 
+            console.log("DATABASE USER ID:", response.data.user?._id);
+console.log("DATABASE USER EMAIL:", response.data.user?.email);
+console.log("DATABASE USER ROLE:", response.data.user?.role);
+
             if(response.data.success)
             {
+
                 localStorage.setItem("token",response.data.token)
                  
                 const decode = jwtDecode(response.data.token)
@@ -34,6 +39,7 @@ function Login()
                 console.log("LOGIN RESPONSE:", response.data);
                 console.log("DECODED TOKEN:", decode);
                 console.log("USER ROLE:", decode.role);
+                console.log("LOGIN USER:", response.data.user);
                 if(decode.role === "admin")
                 {
                     alert("Admin login successful")
