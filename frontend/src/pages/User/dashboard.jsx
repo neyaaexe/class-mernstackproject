@@ -1,55 +1,59 @@
-import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import API from "../../components/api";
 
+function UserDashboard() {
+    const navigate = useNavigate();
 
-function UserDashboard()
-{
-    const location = useLocation();
-
-    const [userdata, setUserdata] = useState("");
-    const [count, setCount] = useState(0);
-
-    // Team states
+    const [tasks, setTasks] = useState([]);
     const [teams, setTeams] = useState([]);
+
+    const [loadingTasks, setLoadingTasks] = useState(true);
+    const [loadingTeams, setLoadingTeams] = useState(true);
+    const [creating, setCreating] = useState(false);
+
     const [showCreateForm, setShowCreateForm] = useState(false);
+
     const [teamData, setTeamData] = useState({
         name: "",
         description: ""
     });
 
     const [createdTeam, setCreatedTeam] = useState(null);
-    const [loading, setLoading] = useState(false);
 
-    // Get user information
-    function user()
-    {
-        setUserdata(location.state);
-        console.log("USER DATA:", location.state);
-    }
+    const token = localStorage.getItem("token");
 
-    // Monitor counter
-    useEffect(() => {
-        console.log("COUNT:", count);
-    }, [count]);
-
-    // Test API endpoint
-    const checkendpoint = async () => {
+    // Fetch personal tasks
+    const fetchTasks = useCallback(async () => {
         try {
-            const response = await API.get("/api/get");
-            console.log(response.data);
+            setLoadingTasks(true);
+
+            const response = await API.get("/tasks/my-tasks", {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+
+            if (response.data.success) {
+                setTasks(response.data.data || []);
+            }
         }
-        catch(error) {
-            console.log(error.response?.data || error.message);
+        catch (error) {
+            console.log(
+                "FETCH TASKS ERROR:",
+                error.response?.data || error.message
+            );
         }
-    };
+        finally {
+            setLoadingTasks(false);
+        }
+    }, [token]);
 
     // Fetch teams
-    const fetchTeams = async () => {
+    const fetchTeams = useCallback(async () => {
         try {
-            setLoading(true);
-
-            const token = localStorage.getItem("token");
+            setLoadingTeams(true);
 
             const response = await API.get("/teams/my-teams", {
                 headers: {
@@ -58,24 +62,59 @@ function UserDashboard()
             });
 
             if (response.data.success) {
-                setTeams(response.data.data);
+                setTeams(response.data.data || []);
             }
-
         }
-        catch(error) {
-            console.log("FETCH TEAMS ERROR:", error);
+        catch (error) {
+            console.log(
+                "FETCH TEAMS ERROR:",
+                error.response?.data || error.message
+            );
         }
         finally {
-            setLoading(false);
+            setLoadingTeams(false);
         }
+    }, [token]);
+
+    useEffect(() => {
+        fetchTasks();
+        fetchTeams();
+    }, [fetchTasks, fetchTeams]);
+
+    // Personal task statistics
+    const pendingTasks = tasks.filter(
+        task => task.status === "pending"
+    ).length;
+
+    const ongoingTasks = tasks.filter(
+        task => task.status === "ongoing"
+    ).length;
+
+    const completedTasks = tasks.filter(
+        task => task.status === "completed"
+    ).length;
+
+    // Latest five tasks
+    const latestTasks = [...tasks]
+        .sort((a, b) =>
+            new Date(b.createdAt) - new Date(a.createdAt)
+        )
+        .slice(0, 5);
+
+    // Task status styling
+    const getStatusStyle = (status) => {
+        if (status === "completed") {
+            return "bg-green-100 text-green-700";
+        }
+
+        if (status === "ongoing") {
+            return "bg-blue-100 text-blue-700";
+        }
+
+        return "bg-yellow-100 text-yellow-700";
     };
 
-    // Load teams when component opens
-    useEffect(() => {
-        fetchTeams();
-    }, []);
-
-    // Handle team form inputs
+    // Create team form input
     const handleTeamChange = (e) => {
         setTeamData({
             ...teamData,
@@ -88,7 +127,7 @@ function UserDashboard()
         e.preventDefault();
 
         try {
-            const token = localStorage.getItem("token");
+            setCreating(true);
 
             const response = await API.post(
                 "/teams/create",
@@ -101,9 +140,6 @@ function UserDashboard()
             );
 
             if (response.data.success) {
-
-                alert("Team created successfully!");
-
                 setCreatedTeam(response.data.data);
 
                 setTeamData({
@@ -113,125 +149,310 @@ function UserDashboard()
 
                 setShowCreateForm(false);
 
-                fetchTeams();
-            }
+                await fetchTeams();
 
+                alert("Team created successfully!");
+            }
         }
-        catch(error) {
-            console.log("CREATE TEAM ERROR:", error);
+        catch (error) {
+            console.log(
+                "CREATE TEAM ERROR:",
+                error.response?.data || error.message
+            );
 
             alert(
                 error.response?.data?.message ||
-                "Unable to create team"
+                "Unable to create team."
             );
+        }
+        finally {
+            setCreating(false);
         }
     };
 
-    return(
-        <div className="min-h-screen bg-fuchsia-50 p-6">
+    // Open personal workspace
+    const openPersonalWorkspace = () => {
+        navigate("/user/tasks");
+    };
 
-            {/* Dashboard heading */}
+    // Open selected team
+    const openTeam = (team, role) => {
+        const teamDetails = team.team || team;
 
-            <div className="bg-white rounded-xl shadow-md p-6 mb-6">
+        navigate("/user/tasks", {
+            state: {
+                workspaceType: "team",
+                teamId: teamDetails._id,
+                teamName: teamDetails.name,
+                memberRole: role
+            }
+        });
+    };
 
-                <h1 className="text-3xl font-bold text-fuchsia-800">
-                    Dashboard
-                </h1>
+    return (
+        <div className="min-h-screen bg-fuchsia-50 p-5 md:p-8">
 
-                <p className="text-gray-600 mt-2">
-                    Welcome to your dashboard!
+            {/* Welcome section */}
+            <div className="bg-gradient-to-r from-fuchsia-800 to-purple-700 text-white rounded-2xl p-7 md:p-9 shadow-lg mb-8">
+
+                <p className="text-fuchsia-200 text-sm font-semibold">
+                    YOUR WORKSPACE
                 </p>
 
-                <button
-                    type="button"
-                    onClick={user}
-                    className="bg-emerald-800 text-white rounded-md px-4 py-2 mt-4"
-                >
-                    Get User Data
-                </button>
+                <h1 className="text-3xl md:text-4xl font-bold mt-2">
+                    Welcome Back!
+                </h1>
 
-                {userdata && (
-                    <p className="mt-2 text-gray-600">
-                        User: {JSON.stringify(userdata)}
-                    </p>
-                )}
+                <p className="text-fuchsia-100 mt-3">
+                    Manage your personal work and collaborate with your teams.
+                </p>
 
             </div>
 
-            {/* Counter */}
 
-            <div className="bg-white rounded-xl shadow-md p-6 mb-6">
+            {/* Personal Task Overview */}
+            <div className="mb-8">
 
-                <h2 className="text-xl font-bold text-fuchsia-800">
-                    Counter: {count}
+                <h2 className="text-2xl font-bold text-fuchsia-900 mb-5">
+                    Personal Task Overview
                 </h2>
 
-                <button
-                    type="button"
-                    onClick={() => setCount(count => count + 1)}
-                    className="text-white bg-amber-500 px-5 py-2 rounded-md mt-3"
-                >
-                    Increase Count
-                </button>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+
+                    {/* Pending */}
+                    <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-yellow-500">
+
+                        <p className="text-gray-500 font-medium">
+                            Pending Tasks
+                        </p>
+
+                        <h3 className="text-3xl font-bold text-yellow-600 mt-3">
+                            {loadingTasks ? "..." : pendingTasks}
+                        </h3>
+
+                    </div>
+
+                    {/* Ongoing */}
+                    <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-blue-500">
+
+                        <p className="text-gray-500 font-medium">
+                            Ongoing Tasks
+                        </p>
+
+                        <h3 className="text-3xl font-bold text-blue-600 mt-3">
+                            {loadingTasks ? "..." : ongoingTasks}
+                        </h3>
+
+                    </div>
+
+                    {/* Completed */}
+                    <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-green-500">
+
+                        <p className="text-gray-500 font-medium">
+                            Completed Tasks
+                        </p>
+
+                        <h3 className="text-3xl font-bold text-green-600 mt-3">
+                            {loadingTasks ? "..." : completedTasks}
+                        </h3>
+
+                    </div>
+
+                </div>
 
             </div>
 
-            {/* API test */}
 
-            <div className="bg-white rounded-xl shadow-md p-6 mb-6">
+            {/* Latest Personal Tasks */}
+            <div className="bg-white rounded-xl shadow-md p-6 mb-8">
 
-                <button
-                    type="button"
-                    onClick={checkendpoint}
-                    className="bg-blue-800 text-white px-5 py-2 rounded-md"
-                >
-                    Test API
-                </button>
-
-            </div>
-
-            {/* Team Projects */}
-
-            <div className="bg-white rounded-xl shadow-md p-6">
-
-                <div className="flex justify-between items-center flex-wrap gap-3">
+                <div className="flex justify-between items-center flex-wrap gap-3 mb-5">
 
                     <div>
-                        <h2 className="text-2xl font-bold text-fuchsia-800">
-                            My Team Projects
+                        <h2 className="text-xl font-bold text-fuchsia-900">
+                            Latest Personal Tasks
                         </h2>
 
-                        <p className="text-gray-500 mt-1">
-                            Create and manage your teams.
+                        <p className="text-gray-500 text-sm mt-1">
+                            Your recently created tasks.
                         </p>
                     </div>
 
                     <button
                         type="button"
-                        onClick={() => setShowCreateForm(true)}
-                        className="bg-fuchsia-700 text-white px-4 py-2 rounded-md hover:bg-fuchsia-800"
+                        onClick={openPersonalWorkspace}
+                        className="text-fuchsia-700 font-semibold hover:text-fuchsia-900"
                     >
-                        + Create Team
+                        View All Tasks →
                     </button>
 
                 </div>
 
-                {/* Create Team Form */}
+                {loadingTasks ? (
 
+                    <p className="text-gray-500 py-4">
+                        Loading tasks...
+                    </p>
+
+                ) : latestTasks.length === 0 ? (
+
+                    <div className="text-center py-8 bg-fuchsia-50 rounded-xl">
+
+                        <p className="text-gray-600">
+                            You haven't created any personal tasks yet.
+                        </p>
+
+                        <button
+                            type="button"
+                            onClick={openPersonalWorkspace}
+                            className="mt-4 bg-fuchsia-700 text-white px-5 py-2 rounded-lg hover:bg-fuchsia-800"
+                        >
+                            Create Your First Task
+                        </button>
+
+                    </div>
+
+                ) : (
+
+                    <div className="space-y-3">
+
+                        {latestTasks.map(task => (
+
+                            <div
+                                key={task._id}
+                                className="border border-gray-100 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                            >
+
+                                <div>
+                                    <h3 className="font-semibold text-gray-800">
+                                        {task.title}
+                                    </h3>
+
+                                    <p className="text-gray-500 text-sm mt-1">
+                                        Due: {
+                                            task.dueDate
+                                                ? new Date(task.dueDate).toLocaleDateString()
+                                                : "Not specified"
+                                        }
+                                    </p>
+                                </div>
+
+                                <span className={`px-3 py-1 rounded-full text-sm font-medium capitalize w-fit ${getStatusStyle(task.status)}`}>
+                                    {task.status}
+                                </span>
+
+                            </div>
+
+                        ))}
+
+                    </div>
+
+                )}
+
+            </div>
+
+
+            {/* Personal Workspace */}
+            <div className="mb-8">
+
+                <h2 className="text-2xl font-bold text-fuchsia-900 mb-5">
+                    My Personal Projects
+                </h2>
+
+                <button
+                    type="button"
+                    onClick={openPersonalWorkspace}
+                    className="w-full text-left bg-white rounded-xl shadow-md p-6 border border-fuchsia-100 hover:border-fuchsia-400 hover:shadow-lg transition"
+                >
+
+                    <h3 className="text-xl font-bold text-fuchsia-800">
+                        My Personal Workspace
+                    </h3>
+
+                    <p className="text-gray-500 mt-2">
+                        Create, organize and track your individual tasks.
+                    </p>
+
+                    <div className="mt-5 flex justify-between items-center">
+
+                        <span className="text-fuchsia-700 font-semibold">
+                            Open Personal Workspace
+                        </span>
+
+                        <span className="text-fuchsia-700 text-xl">
+                            →
+                        </span>
+
+                    </div>
+
+                </button>
+
+            </div>
+
+
+            {/* Team Projects */}
+            <div className="bg-white rounded-xl shadow-md p-6">
+
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+
+                    <div>
+                        <h2 className="text-2xl font-bold text-fuchsia-900">
+                            My Team Projects
+                        </h2>
+
+                        <p className="text-gray-500 mt-2">
+                            Collaborate with your team and manage shared tasks.
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => setShowCreateForm(!showCreateForm)}
+                        className="bg-fuchsia-700 text-white px-5 py-3 rounded-lg hover:bg-fuchsia-800"
+                    >
+                        {showCreateForm ? "Cancel" : "+ Create Team"}
+                    </button>
+
+                </div>
+
+
+                {/* Newly created team code */}
+                {createdTeam && (
+
+                    <div className="mt-6 bg-green-50 border border-green-200 rounded-xl p-5">
+
+                        <h3 className="font-bold text-green-800">
+                            Team created successfully!
+                        </h3>
+
+                        <p className="text-gray-600 mt-2">
+                            Share this code with people you want to invite.
+                        </p>
+
+                        <p className="text-xl font-bold text-green-800 mt-3 tracking-widest">
+                            {createdTeam.joinCode || createdTeam.team?.joinCode}
+                        </p>
+
+                    </div>
+
+                )}
+
+
+                {/* Create team form */}
                 {showCreateForm && (
 
                     <form
                         onSubmit={createTeam}
-                        className="mt-6 border border-gray-200 rounded-xl p-5 space-y-4 bg-fuchsia-50"
+                        className="mt-6 bg-fuchsia-50 border border-fuchsia-100 rounded-xl p-6 space-y-4"
                     >
 
-                        <h3 className="text-xl font-bold text-fuchsia-800">
+                        <h3 className="text-xl font-bold text-fuchsia-900">
                             Create New Team
                         </h3>
 
                         <div>
 
-                            <label className="block mb-2 font-medium">
+                            <label className="block font-medium mb-2">
                                 Team Name
                             </label>
 
@@ -242,14 +463,14 @@ function UserDashboard()
                                 onChange={handleTeamChange}
                                 placeholder="Enter team name"
                                 required
-                                className="w-full border rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
+                                className="w-full border rounded-lg p-3"
                             />
 
                         </div>
 
                         <div>
 
-                            <label className="block mb-2 font-medium">
+                            <label className="block font-medium mb-2">
                                 Description
                             </label>
 
@@ -259,65 +480,32 @@ function UserDashboard()
                                 onChange={handleTeamChange}
                                 placeholder="Describe your team"
                                 rows="3"
-                                className="w-full border rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
+                                className="w-full border rounded-lg p-3"
                             />
 
                         </div>
 
-                        <div className="flex gap-3">
-
-                            <button
-                                type="submit"
-                                className="bg-fuchsia-700 text-white px-5 py-2 rounded-md hover:bg-fuchsia-800"
-                            >
-                                Create
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setShowCreateForm(false)}
-                                className="bg-gray-300 text-gray-800 px-5 py-2 rounded-md hover:bg-gray-400"
-                            >
-                                Cancel
-                            </button>
-
-                        </div>
+                        <button
+                            type="submit"
+                            disabled={creating}
+                            className="bg-fuchsia-700 text-white px-6 py-3 rounded-lg hover:bg-fuchsia-800 disabled:opacity-60"
+                        >
+                            {creating ? "Creating..." : "Create Team"}
+                        </button>
 
                     </form>
 
                 )}
 
-                {/* Generated Join Code */}
 
-                {createdTeam && (
+                {/* Team list */}
+                <div className="mt-7">
 
-                    <div className="mt-5 bg-green-50 border border-green-300 rounded-xl p-5">
-
-                        <h3 className="font-bold text-green-800">
-                            Team created successfully!
-                        </h3>
-
-                        <p className="text-gray-700 mt-2">
-                            Your team join code:
-                        </p>
-
-                        <p className="text-xl font-bold text-green-800 mt-2">
-                            {createdTeam.joinCode}
-                        </p>
-
-                    </div>
-
-                )}
-
-                {/* Team List */}
-
-                <div className="mt-6">
-
-                    <h3 className="text-lg font-bold text-gray-800 mb-4">
+                    <h3 className="text-lg font-bold text-gray-800 mb-5">
                         Your Teams
                     </h3>
 
-                    {loading ? (
+                    {loadingTeams ? (
 
                         <p className="text-gray-500">
                             Loading teams...
@@ -325,9 +513,13 @@ function UserDashboard()
 
                     ) : teams.length === 0 ? (
 
-                        <p className="text-gray-500">
-                            You haven't created or joined any teams yet.
-                        </p>
+                        <div className="text-center py-8 bg-fuchsia-50 rounded-xl">
+
+                            <p className="text-gray-600">
+                                You haven't created or joined any teams yet.
+                            </p>
+
+                        </div>
 
                     ) : (
 
@@ -337,24 +529,66 @@ function UserDashboard()
 
                                 const teamDetails = team.team || team;
 
+                                const role =
+                                    team.role ||
+                                    team.memberRole ||
+                                    "member";
+
+                                const joinCode =
+                                    team.joinCode ||
+                                    teamDetails.joinCode;
+
                                 return (
 
                                     <div
                                         key={team._id || teamDetails._id || index}
-                                        className="border rounded-xl p-5 hover:shadow-md transition"
+                                        className="border border-fuchsia-100 rounded-xl p-5 hover:shadow-md transition"
                                     >
 
-                                        <h3 className="text-xl font-bold text-fuchsia-800">
-                                            {teamDetails.name}
-                                        </h3>
+                                        <div className="flex justify-between items-start gap-3">
 
-                                        <p className="text-gray-500 mt-2">
-                                            {teamDetails.description || "No description available."}
-                                        </p>
+                                            <div>
+                                                <h3 className="text-xl font-bold text-fuchsia-900">
+                                                    {teamDetails.name}
+                                                </h3>
 
-                                        <p className="text-sm mt-3 font-medium capitalize">
-                                            Role: {team.role || team.memberRole || "Member"}
-                                        </p>
+                                                <p className="text-gray-500 mt-2 text-sm">
+                                                    {teamDetails.description || "No description available."}
+                                                </p>
+                                            </div>
+
+                                            <span className="bg-fuchsia-100 text-fuchsia-800 px-3 py-1 rounded-full text-xs font-bold capitalize">
+                                                {role}
+                                            </span>
+
+                                        </div>
+
+
+                                        {/* Show join code only to leaders */}
+                                        {role === "leader" && (
+
+                                            <div className="mt-4 bg-fuchsia-50 rounded-lg p-3">
+
+                                                <p className="text-xs text-gray-500 font-medium">
+                                                    TEAM JOIN CODE
+                                                </p>
+
+                                                <p className="text-lg font-bold text-fuchsia-800 tracking-widest mt-1">
+                                                    {joinCode || "Code not provided by server"}
+                                                </p>
+
+                                            </div>
+
+                                        )}
+
+
+                                        <button
+                                            type="button"
+                                            onClick={() => openTeam(team, role)}
+                                            className="w-full mt-5 bg-fuchsia-700 text-white py-3 rounded-lg hover:bg-fuchsia-800"
+                                        >
+                                            Open Team Project →
+                                        </button>
 
                                     </div>
 
@@ -368,6 +602,7 @@ function UserDashboard()
                 </div>
 
             </div>
+
         </div>
     );
 }
