@@ -32,8 +32,8 @@ function Login()
                 const decode = jwtDecode(response.data.token)
                 console.log(decode)
                 console.log("LOGIN RESPONSE:", response.data);
-                console.log("DECODED ROLE:", decode.role);
-
+                console.log("DECODED TOKEN:", decode);
+                console.log("USER ROLE:", decode.role);
                 if(decode.role === "admin")
                 {
                     alert("Admin login successful")
