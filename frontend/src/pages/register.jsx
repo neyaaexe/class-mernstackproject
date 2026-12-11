@@ -7,62 +7,140 @@ import API from "../components/api";
 function Register()
 {
     const navigate = useNavigate();
-    const{register,handleSubmit,formState:{errors}} = useForm({resolver:zodResolver(registerschema) })
-    const onSubmit = async(data)=>
-    {
-        console.log(data)
-        try{
-            const response = await API.post("/auth/register", data);
-            if(response.data.success===true)
-            {
-                alert("registered successfully")
-                navigate("/login",{
-                    state:data
-                })
-            }
-        
-        else{
-            console.log(error.response?.data)
-        }
-        }
 
+    const {
+        register,
+        handleSubmit,
+        formState: { errors }
+    } = useForm({
+        resolver: zodResolver(registerschema)
+    });
+
+    const onSubmit = async (data) =>
+    {
+        console.log(data);
+
+        try {
+            const response = await API.post("/auth/register", data);
+
+            if (response.data.success === true)
+            {
+                alert("Registered successfully");
+
+                navigate("/login", {
+                    state: data
+                });
+            }
+
+        }
         catch(error)
         {
-             console.log(error.response?.data?.message);
+            console.log(error.response?.data?.message);
+            alert(error.response?.data?.message || "Registration failed");
         }
-        
-    }
+    };
+
     return(
         <>
-            <div className="min-h-screen bg-emerald-400">
-            <br/>
-            
-            <br/>
-            <div className=" bg-pink-300 flex justify-center place-self-center border-2 border-b-emerald-900 rounded-2xl p-2 ">
-            <form className="" onSubmit={handleSubmit(onSubmit)}>
-                <div className="text-3xl text-emerald-800 font-serif text-center">REGISTER PAGE</div>
-                
-                <label className="text-black font-serif font-bold">USERNAME: </label>
-                <input className=" bg-emerald-600 border-b-cyan-900 rounded-2xl" type='text' required placeholder="please enter your username" {...register("name")}/>
-                <p>{errors.name?.message}</p>
-                
-                <label  className="text-black  font-serif font-bold">EMAIL: </label>
-                <input className=" bg-emerald-600 border-b-cyan-900 rounded-2xl" type='email' required placeholder="please enter your email" {...register("email")}/>
-                <p>{errors.email?.message}</p>
-             
-                <label className="text-black  font-serif font-bold">PASSWORD: </label>
-                <input className=" bg-emerald-600 border-b-cyan-900 rounded-2xl" type='password' required placeholder="please enter your password" {...register("password")}/>
-                <p>{errors.password?.message}</p>
-             
-                <label  className="text-black font-serif font-bold">AGE: </label>
-                <input className=" bg-emerald-600 border-b-cyan-900 rounded-2xl" type='number' required placeholder="please enter your age" {...register("age")}/>
-                <p>{errors.age?.message}</p>
-                <p>{errors.role?.message}</p>
-                <button className="bg-green-200 border-2 rounded font-serif p-1.5" type="submit"  >submit</button>                
-            </form>
-            </div>
+            <div className="min-h-screen flex items-center justify-center flex-col bg-fuchsia-600">
+
+                <div className="flex flex-col items-center border-2 border-black rounded-xl p-10 bg-fuchsia-200 shadow-lg">
+
+                    <div className="text-black font-serif font-bold text-xl mb-4">
+                        REGISTER PAGE
+                    </div>
+
+                    <form
+                        className="flex flex-col gap-3 p-2"
+                        onSubmit={handleSubmit(onSubmit)}
+                    >
+
+                        {/* Username */}
+
+                        <label>Username</label>
+
+                        <input
+                            className="border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            type="text"
+                            placeholder="Enter your username"
+                            {...register("name")}
+                        />
+
+                        <p className="text-red-600 text-sm">
+                            {errors.name?.message}
+                        </p>
+
+                        {/* Email */}
+
+                        <label>Email</label>
+
+                        <input
+                            className="border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            type="email"
+                            placeholder="Enter your email"
+                            {...register("email")}
+                        />
+
+                        <p className="text-red-600 text-sm">
+                            {errors.email?.message}
+                        </p>
+
+                        {/* Password */}
+
+                        <label>Password</label>
+
+                        <input
+                            className="border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            type="password"
+                            placeholder="Enter your password"
+                            {...register("password")}
+                        />
+
+                        <p className="text-red-600 text-sm">
+                            {errors.password?.message}
+                        </p>
+
+                        {/* Age */}
+
+                        <label>Age</label>
+
+                        <input
+                            className="border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            type="number"
+                            placeholder="Enter your age"
+                            {...register("age", { valueAsNumber: true })}
+                        />
+
+                        <p className="text-red-600 text-sm">
+                            {errors.age?.message}
+                        </p>
+
+                        <button
+                            className="bg-blue-800 text-amber-50 hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-md py-2"
+                            type="submit"
+                        >
+                            REGISTER
+                        </button>
+
+                        <p className="text-sm text-gray-800 text-center mt-4">
+                            Already registered?
+
+                            <button
+                                type="button"
+                                className="text-blue-600 hover:underline ml-1 font-semibold"
+                                onClick={() => navigate("/login")}
+                            >
+                                Login
+                            </button>
+                        </p>
+
+                    </form>
+
+                </div>
+
             </div>
         </>
-    )
+    );
 }
-export default Register 
+
+export default Register;
