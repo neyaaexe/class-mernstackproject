@@ -2,7 +2,7 @@
 const Team = require("../models/team");
 const TeamMember = require("../models/teamMember");
 const crypto = require("crypto");
-
+const TeamTask = require("../models/teamTask");
 const createTeam = async (req, res, next) => {
 
     let createdTeam;
@@ -227,4 +227,63 @@ const getTeamMembers = async (req, res) => {
     }
 };
 
-module.exports = { createTeam,joinTeam ,getMyTeams,getTeamMembers};
+const deleteTeam = async (req, res) => {
+    try {
+        const { teamId } = req.params;
+
+        // Check whether the team exists
+        const team = await Team.findById(teamId);
+
+        if (!team) {
+            return res.status(404).json({
+                success: false,
+                message: "Team not found"
+            });
+        }
+
+        // Check whether the logged-in user is the team leader
+        const membership = await TeamMember.findOne({
+            team: teamId,
+            user: req.user.id,
+            role: "leader",
+            status: "active"
+        });
+
+        if (!membership) {
+            return res.status(403).json({
+                success: false,
+                message: "Only the team leader can delete this team"
+            });
+        }
+
+        // Delete all tasks belonging to this team
+        await TeamTask.deleteMany({
+            team: teamId
+        });
+
+        // Delete all team membership records
+        await TeamMember.deleteMany({
+            team: teamId
+        });
+
+        // Finally, delete the team
+        await Team.findByIdAndDelete(teamId);
+
+        res.status(200).json({
+            success: true,
+            message: "Team deleted successfully"
+        });
+
+    } catch (error) {
+        console.log(error);
+
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+module.exports = { createTeam,joinTeam ,getMyTeams,getTeamMembers,deleteTeam}
+
+

@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const authmiddleware = require("../middleware/authmiddleware");
-const { createTeam,joinTeam,getMyTeams,getTeamMembers } = require("../controller/teamController");
+const { createTeam,joinTeam,getMyTeams,getTeamMembers,deleteTeam} = require("../controller/teamController");
 
 router.post(
     "/create",
@@ -28,5 +28,10 @@ router.get(
     getTeamMembers
 );
 
+router.delete(
+    "/:teamId", 
+    authmiddleware, 
+    deleteTeam
+);
 
 module.exports = router;

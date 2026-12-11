@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import API from "../../components/api";
 
 function UserDashboard() {
+
     const navigate = useNavigate();
 
     const [tasks, setTasks] = useState([]);
@@ -12,6 +13,7 @@ function UserDashboard() {
     const [loadingTasks, setLoadingTasks] = useState(true);
     const [loadingTeams, setLoadingTeams] = useState(true);
     const [creating, setCreating] = useState(false);
+    const [deletingTeamId, setDeletingTeamId] = useState(null);
 
     const [showCreateForm, setShowCreateForm] = useState(false);
 
@@ -23,6 +25,7 @@ function UserDashboard() {
     const [createdTeam, setCreatedTeam] = useState(null);
 
     const token = localStorage.getItem("token");
+
 
     // Fetch personal tasks
     const fetchTasks = useCallback(async () => {
@@ -38,17 +41,18 @@ function UserDashboard() {
             if (response.data.success) {
                 setTasks(response.data.data || []);
             }
-        }
-        catch (error) {
+
+        } catch (error) {
             console.log(
                 "FETCH TASKS ERROR:",
                 error.response?.data || error.message
             );
-        }
-        finally {
+
+        } finally {
             setLoadingTasks(false);
         }
     }, [token]);
+
 
     // Fetch teams
     const fetchTeams = useCallback(async () => {
@@ -64,22 +68,25 @@ function UserDashboard() {
             if (response.data.success) {
                 setTeams(response.data.data || []);
             }
-        }
-        catch (error) {
+
+        } catch (error) {
             console.log(
                 "FETCH TEAMS ERROR:",
                 error.response?.data || error.message
             );
-        }
-        finally {
+
+        } finally {
             setLoadingTeams(false);
         }
     }, [token]);
 
+
+    // Load dashboard data
     useEffect(() => {
         fetchTasks();
         fetchTeams();
     }, [fetchTasks, fetchTeams]);
+
 
     // Personal task statistics
     const pendingTasks = tasks.filter(
@@ -94,6 +101,7 @@ function UserDashboard() {
         task => task.status === "completed"
     ).length;
 
+
     // Latest five tasks
     const latestTasks = [...tasks]
         .sort((a, b) =>
@@ -101,8 +109,10 @@ function UserDashboard() {
         )
         .slice(0, 5);
 
+
     // Task status styling
     const getStatusStyle = (status) => {
+
         if (status === "completed") {
             return "bg-green-100 text-green-700";
         }
@@ -114,13 +124,16 @@ function UserDashboard() {
         return "bg-yellow-100 text-yellow-700";
     };
 
-    // Create team form input
+
+    // Handle team form input
     const handleTeamChange = (e) => {
+
         setTeamData({
             ...teamData,
             [e.target.name]: e.target.value
         });
     };
+
 
     // Create team
     const createTeam = async (e) => {
@@ -140,7 +153,12 @@ function UserDashboard() {
             );
 
             if (response.data.success) {
-                setCreatedTeam(response.data.data);
+
+                setCreatedTeam(
+                    response.data.data?.team
+                        ? response.data.data
+                        : response.data
+                );
 
                 setTeamData({
                     name: "",
@@ -153,8 +171,8 @@ function UserDashboard() {
 
                 alert("Team created successfully!");
             }
-        }
-        catch (error) {
+
+        } catch (error) {
             console.log(
                 "CREATE TEAM ERROR:",
                 error.response?.data || error.message
@@ -164,19 +182,69 @@ function UserDashboard() {
                 error.response?.data?.message ||
                 "Unable to create team."
             );
-        }
-        finally {
+
+        } finally {
             setCreating(false);
         }
     };
+
+
+    // Delete team
+    const deleteTeam = async (teamId, teamName) => {
+
+        const confirmDelete = window.confirm(
+            `Are you sure you want to permanently delete "${teamName}"? All team tasks and membership records will also be deleted.`
+        );
+
+        if (!confirmDelete) return;
+
+        try {
+            setDeletingTeamId(teamId);
+
+            const response = await API.delete(
+                `/teams/${teamId}`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+
+            if (response.data.success) {
+
+                alert(response.data.message);
+
+                await fetchTeams();
+
+                setCreatedTeam(null);
+            }
+
+        } catch (error) {
+            console.log(
+                "DELETE TEAM ERROR:",
+                error.response?.data || error.message
+            );
+
+            alert(
+                error.response?.data?.message ||
+                "Unable to delete team."
+            );
+
+        } finally {
+            setDeletingTeamId(null);
+        }
+    };
+
 
     // Open personal workspace
     const openPersonalWorkspace = () => {
         navigate("/user/tasks");
     };
 
-    // Open selected team
+
+    // Open selected team workspace
     const openTeam = (team, role) => {
+
         const teamDetails = team.team || team;
 
         navigate("/user/tasks", {
@@ -189,7 +257,9 @@ function UserDashboard() {
         });
     };
 
+
     return (
+
         <div className="min-h-screen bg-fuchsia-50 p-5 md:p-8">
 
             {/* Welcome section */}
@@ -232,6 +302,7 @@ function UserDashboard() {
 
                     </div>
 
+
                     {/* Ongoing */}
                     <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-blue-500">
 
@@ -244,6 +315,7 @@ function UserDashboard() {
                         </h3>
 
                     </div>
+
 
                     {/* Completed */}
                     <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-green-500">
@@ -269,6 +341,7 @@ function UserDashboard() {
                 <div className="flex justify-between items-center flex-wrap gap-3 mb-5">
 
                     <div>
+
                         <h2 className="text-xl font-bold text-fuchsia-900">
                             Latest Personal Tasks
                         </h2>
@@ -276,6 +349,7 @@ function UserDashboard() {
                         <p className="text-gray-500 text-sm mt-1">
                             Your recently created tasks.
                         </p>
+
                     </div>
 
                     <button
@@ -287,6 +361,7 @@ function UserDashboard() {
                     </button>
 
                 </div>
+
 
                 {loadingTasks ? (
 
@@ -324,6 +399,7 @@ function UserDashboard() {
                             >
 
                                 <div>
+
                                     <h3 className="font-semibold text-gray-800">
                                         {task.title}
                                     </h3>
@@ -335,6 +411,7 @@ function UserDashboard() {
                                                 : "Not specified"
                                         }
                                     </p>
+
                                 </div>
 
                                 <span className={`px-3 py-1 rounded-full text-sm font-medium capitalize w-fit ${getStatusStyle(task.status)}`}>
@@ -396,6 +473,7 @@ function UserDashboard() {
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
 
                     <div>
+
                         <h2 className="text-2xl font-bold text-fuchsia-900">
                             My Team Projects
                         </h2>
@@ -403,6 +481,7 @@ function UserDashboard() {
                         <p className="text-gray-500 mt-2">
                             Collaborate with your team and manage shared tasks.
                         </p>
+
                     </div>
 
                     <button
@@ -545,9 +624,11 @@ function UserDashboard() {
                                         className="border border-fuchsia-100 rounded-xl p-5 hover:shadow-md transition"
                                     >
 
+                                        {/* Team name and role */}
                                         <div className="flex justify-between items-start gap-3">
 
                                             <div>
+
                                                 <h3 className="text-xl font-bold text-fuchsia-900">
                                                     {teamDetails.name}
                                                 </h3>
@@ -555,6 +636,7 @@ function UserDashboard() {
                                                 <p className="text-gray-500 mt-2 text-sm">
                                                     {teamDetails.description || "No description available."}
                                                 </p>
+
                                             </div>
 
                                             <span className="bg-fuchsia-100 text-fuchsia-800 px-3 py-1 rounded-full text-xs font-bold capitalize">
@@ -564,7 +646,7 @@ function UserDashboard() {
                                         </div>
 
 
-                                        {/* Show join code only to leaders */}
+                                        {/* Team join code - Leader only */}
                                         {role === "leader" && (
 
                                             <div className="mt-4 bg-fuchsia-50 rounded-lg p-3">
@@ -573,22 +655,61 @@ function UserDashboard() {
                                                     TEAM JOIN CODE
                                                 </p>
 
-                                                <p className="text-lg font-bold text-fuchsia-800 tracking-widest mt-1">
-                                                    {joinCode || "Code not provided by server"}
-                                                </p>
+                                                <div className="flex justify-between items-center gap-2">
+
+                                                    <p className="text-lg font-bold text-fuchsia-800 tracking-widest mt-1">
+                                                        {joinCode || "Code not provided by server"}
+                                                    </p>
+
+                                                    {joinCode && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                navigator.clipboard.writeText(joinCode);
+                                                                alert("Team join code copied!");
+                                                            }}
+                                                            className="text-sm text-fuchsia-700 font-semibold hover:text-fuchsia-900"
+                                                        >
+                                                            Copy
+                                                        </button>
+                                                    )}
+
+                                                </div>
 
                                             </div>
 
                                         )}
 
 
-                                        <button
-                                            type="button"
-                                            onClick={() => openTeam(team, role)}
-                                            className="w-full mt-5 bg-fuchsia-700 text-white py-3 rounded-lg hover:bg-fuchsia-800"
-                                        >
-                                            Open Team Project →
-                                        </button>
+                                        {/* Team actions */}
+                                        <div className="flex flex-col gap-3 mt-5">
+
+                                            <button
+                                                type="button"
+                                                onClick={() => openTeam(team, role)}
+                                                className="w-full bg-fuchsia-700 text-white py-3 rounded-lg hover:bg-fuchsia-800"
+                                            >
+                                                Open Team Project →
+                                            </button>
+
+
+                                            {/* Delete team - Leader only */}
+                                            {role === "leader" && (
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => deleteTeam(teamDetails._id, teamDetails.name)}
+                                                    disabled={deletingTeamId === teamDetails._id}
+                                                    className="w-full bg-red-600 text-white py-3 rounded-lg hover:bg-red-700 disabled:opacity-50"
+                                                >
+                                                    {deletingTeamId === teamDetails._id
+                                                        ? "Deleting..."
+                                                        : "Delete Team"}
+                                                </button>
+
+                                            )}
+
+                                        </div>
 
                                     </div>
 
@@ -604,6 +725,7 @@ function UserDashboard() {
             </div>
 
         </div>
+
     );
 }
 
