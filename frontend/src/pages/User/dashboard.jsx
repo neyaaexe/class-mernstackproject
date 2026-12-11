@@ -13,9 +13,13 @@ function UserDashboard() {
     const [loadingTasks, setLoadingTasks] = useState(true);
     const [loadingTeams, setLoadingTeams] = useState(true);
     const [creating, setCreating] = useState(false);
+    const [joining, setJoining] = useState(false);
     const [deletingTeamId, setDeletingTeamId] = useState(null);
 
     const [showCreateForm, setShowCreateForm] = useState(false);
+    const [showJoinForm, setShowJoinForm] = useState(false);
+
+    const [joinCode, setJoinCode] = useState("");
 
     const [teamData, setTeamData] = useState({
         name: "",
@@ -189,6 +193,60 @@ function UserDashboard() {
     };
 
 
+    // Join existing team
+    const joinTeam = async (e) => {
+        e.preventDefault();
+
+        if (!joinCode.trim()) {
+            alert("Please enter a team join code.");
+            return;
+        }
+
+        try {
+            setJoining(true);
+
+            const response = await API.post(
+                "/teams/join",
+                {
+                    joinCode: joinCode.trim().toUpperCase()
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+
+            if (response.data.success) {
+
+                alert(
+                    response.data.message ||
+                    "You have successfully joined the team!"
+                );
+
+                setJoinCode("");
+                setShowJoinForm(false);
+
+                await fetchTeams();
+            }
+
+        } catch (error) {
+            console.log(
+                "JOIN TEAM ERROR:",
+                error.response?.data || error.message
+            );
+
+            alert(
+                error.response?.data?.message ||
+                "Unable to join team. Please check the code."
+            );
+
+        } finally {
+            setJoining(false);
+        }
+    };
+
+
     // Delete team
     const deleteTeam = async (teamId, teamName) => {
 
@@ -289,9 +347,7 @@ function UserDashboard() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
 
-                    {/* Pending */}
                     <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-yellow-500">
-
                         <p className="text-gray-500 font-medium">
                             Pending Tasks
                         </p>
@@ -299,13 +355,9 @@ function UserDashboard() {
                         <h3 className="text-3xl font-bold text-yellow-600 mt-3">
                             {loadingTasks ? "..." : pendingTasks}
                         </h3>
-
                     </div>
 
-
-                    {/* Ongoing */}
                     <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-blue-500">
-
                         <p className="text-gray-500 font-medium">
                             Ongoing Tasks
                         </p>
@@ -313,13 +365,9 @@ function UserDashboard() {
                         <h3 className="text-3xl font-bold text-blue-600 mt-3">
                             {loadingTasks ? "..." : ongoingTasks}
                         </h3>
-
                     </div>
 
-
-                    {/* Completed */}
                     <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-green-500">
-
                         <p className="text-gray-500 font-medium">
                             Completed Tasks
                         </p>
@@ -327,7 +375,6 @@ function UserDashboard() {
                         <h3 className="text-3xl font-bold text-green-600 mt-3">
                             {loadingTasks ? "..." : completedTasks}
                         </h3>
-
                     </div>
 
                 </div>
@@ -341,7 +388,6 @@ function UserDashboard() {
                 <div className="flex justify-between items-center flex-wrap gap-3 mb-5">
 
                     <div>
-
                         <h2 className="text-xl font-bold text-fuchsia-900">
                             Latest Personal Tasks
                         </h2>
@@ -349,7 +395,6 @@ function UserDashboard() {
                         <p className="text-gray-500 text-sm mt-1">
                             Your recently created tasks.
                         </p>
-
                     </div>
 
                     <button
@@ -399,7 +444,6 @@ function UserDashboard() {
                             >
 
                                 <div>
-
                                     <h3 className="font-semibold text-gray-800">
                                         {task.title}
                                     </h3>
@@ -411,7 +455,6 @@ function UserDashboard() {
                                                 : "Not specified"
                                         }
                                     </p>
-
                                 </div>
 
                                 <span className={`px-3 py-1 rounded-full text-sm font-medium capitalize w-fit ${getStatusStyle(task.status)}`}>
@@ -473,7 +516,6 @@ function UserDashboard() {
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
 
                     <div>
-
                         <h2 className="text-2xl font-bold text-fuchsia-900">
                             My Team Projects
                         </h2>
@@ -481,18 +523,85 @@ function UserDashboard() {
                         <p className="text-gray-500 mt-2">
                             Collaborate with your team and manage shared tasks.
                         </p>
+                    </div>
+
+
+                    <div className="flex flex-wrap gap-3">
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setShowJoinForm(!showJoinForm);
+                                setShowCreateForm(false);
+                            }}
+                            className="bg-purple-700 text-white px-5 py-3 rounded-lg hover:bg-purple-800"
+                        >
+                            {showJoinForm ? "Cancel" : "+ Join Team"}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setShowCreateForm(!showCreateForm);
+                                setShowJoinForm(false);
+                            }}
+                            className="bg-fuchsia-700 text-white px-5 py-3 rounded-lg hover:bg-fuchsia-800"
+                        >
+                            {showCreateForm ? "Cancel" : "+ Create Team"}
+                        </button>
 
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={() => setShowCreateForm(!showCreateForm)}
-                        className="bg-fuchsia-700 text-white px-5 py-3 rounded-lg hover:bg-fuchsia-800"
-                    >
-                        {showCreateForm ? "Cancel" : "+ Create Team"}
-                    </button>
-
                 </div>
+
+
+                {/* Join Team Form */}
+                {showJoinForm && (
+
+                    <form
+                        onSubmit={joinTeam}
+                        className="mt-6 bg-purple-50 border border-purple-200 rounded-xl p-6 space-y-4"
+                    >
+
+                        <h3 className="text-xl font-bold text-purple-900">
+                            Join an Existing Team
+                        </h3>
+
+                        <p className="text-gray-600 text-sm">
+                            Enter the team join code shared by your team leader.
+                        </p>
+
+                        <div>
+
+                            <label className="block font-medium mb-2 text-gray-700">
+                                Team Join Code
+                            </label>
+
+                            <input
+                                type="text"
+                                value={joinCode}
+                                onChange={(e) =>
+                                    setJoinCode(e.target.value.toUpperCase())
+                                }
+                                placeholder="Enter 8-character code"
+                                maxLength={8}
+                                required
+                                className="w-full border border-purple-200 rounded-lg p-3 uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-purple-400"
+                            />
+
+                        </div>
+
+                        <button
+                            type="submit"
+                            disabled={joining}
+                            className="bg-purple-700 text-white px-6 py-3 rounded-lg hover:bg-purple-800 disabled:opacity-60"
+                        >
+                            {joining ? "Joining..." : "Join Team"}
+                        </button>
+
+                    </form>
+
+                )}
 
 
                 {/* Newly created team code */}
@@ -530,7 +639,6 @@ function UserDashboard() {
                         </h3>
 
                         <div>
-
                             <label className="block font-medium mb-2">
                                 Team Name
                             </label>
@@ -544,11 +652,9 @@ function UserDashboard() {
                                 required
                                 className="w-full border rounded-lg p-3"
                             />
-
                         </div>
 
                         <div>
-
                             <label className="block font-medium mb-2">
                                 Description
                             </label>
@@ -561,7 +667,6 @@ function UserDashboard() {
                                 rows="3"
                                 className="w-full border rounded-lg p-3"
                             />
-
                         </div>
 
                         <button
@@ -613,7 +718,7 @@ function UserDashboard() {
                                     team.memberRole ||
                                     "member";
 
-                                const joinCode =
+                                const teamJoinCode =
                                     team.joinCode ||
                                     teamDetails.joinCode;
 
@@ -624,11 +729,9 @@ function UserDashboard() {
                                         className="border border-fuchsia-100 rounded-xl p-5 hover:shadow-md transition"
                                     >
 
-                                        {/* Team name and role */}
                                         <div className="flex justify-between items-start gap-3">
 
                                             <div>
-
                                                 <h3 className="text-xl font-bold text-fuchsia-900">
                                                     {teamDetails.name}
                                                 </h3>
@@ -636,7 +739,6 @@ function UserDashboard() {
                                                 <p className="text-gray-500 mt-2 text-sm">
                                                     {teamDetails.description || "No description available."}
                                                 </p>
-
                                             </div>
 
                                             <span className="bg-fuchsia-100 text-fuchsia-800 px-3 py-1 rounded-full text-xs font-bold capitalize">
@@ -658,14 +760,14 @@ function UserDashboard() {
                                                 <div className="flex justify-between items-center gap-2">
 
                                                     <p className="text-lg font-bold text-fuchsia-800 tracking-widest mt-1">
-                                                        {joinCode || "Code not provided by server"}
+                                                        {teamJoinCode || "Code not provided by server"}
                                                     </p>
 
-                                                    {joinCode && (
+                                                    {teamJoinCode && (
                                                         <button
                                                             type="button"
                                                             onClick={() => {
-                                                                navigator.clipboard.writeText(joinCode);
+                                                                navigator.clipboard.writeText(teamJoinCode);
                                                                 alert("Team join code copied!");
                                                             }}
                                                             className="text-sm text-fuchsia-700 font-semibold hover:text-fuchsia-900"
