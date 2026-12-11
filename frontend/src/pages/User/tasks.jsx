@@ -1,8 +1,44 @@
 
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import API from "../../components/api";
 
+// Get the logged-in user's ID from the JWT token
+const getCurrentUserId = () => {
+    try {
+        const token = localStorage.getItem("token");
+
+        if (!token) return null;
+
+        const payload = token.split(".")[1];
+        const base64 = payload
+            .replace(/-/g, "+")
+            .replace(/_/g, "/");
+
+        const decoded = JSON.parse(
+            atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="))
+        );
+
+        return decoded.id;
+    } catch (error) {
+        console.log("Unable to decode user token:", error);
+        return null;
+    }
+};
+
 function UserTasks() {
+
+    const location = useLocation();
+
+    // Detect workspace type
+    const isTeamWorkspace =
+        location.state?.workspaceType === "team";
+
+    const teamId = location.state?.teamId;
+    const teamName = location.state?.teamName;
+    const memberRole = location.state?.memberRole;
+
+    const currentUserId = getCurrentUserId();
 
     // Store all tasks
     const [tasks, setTasks] = useState([]);
@@ -10,7 +46,7 @@ function UserTasks() {
     // Loading state
     const [loading, setLoading] = useState(true);
 
-    // Form data
+    // Personal task form data
     const [formData, setFormData] = useState({
         title: "",
         description: "",
@@ -24,17 +60,46 @@ function UserTasks() {
     // Filter tasks
     const [filter, setFilter] = useState("all");
 
+    // Store active team members
+    const [members, setMembers] = useState([]);
 
-    // Get tasks from backend
+    // Store selected member for assignment
+    const [assignedTo, setAssignedTo] = useState("");
+
+
+    // Common API configuration
+    const getConfig = () => {
+        const token = localStorage.getItem("token");
+
+        return {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        };
+    };
+
+
+    // Fetch personal or team tasks
     const fetchTasks = async () => {
         try {
-            const token = localStorage.getItem("token");
+            const config = getConfig();
 
-            const response = await API.get("/tasks/my-tasks", {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
+            let response;
+
+            if (isTeamWorkspace) {
+
+                response = await API.get(
+                    `/team-tasks/${teamId}`,
+                    config
+                );
+
+            } else {
+
+                response = await API.get(
+                    "/tasks/my-tasks",
+                    config
+                );
+            }
 
             if (response.data.success) {
                 setTasks(response.data.data);
@@ -54,13 +119,46 @@ function UserTasks() {
     };
 
 
-    // Run fetchTasks when the page loads
+    // Fetch active team members
+    const fetchTeamMembers = async () => {
+        try {
+            const response = await API.get(
+                `/teams/${teamId}/members`,
+                getConfig()
+            );
+
+            if (response.data.success) {
+                setMembers(response.data.data);
+            }
+
+        } catch (error) {
+            console.log(error);
+
+            alert(
+                error.response?.data?.message ||
+                "Unable to fetch team members"
+            );
+        }
+    };
+
+
+    // Fetch data when workspace changes
     useEffect(() => {
+
+        setLoading(true);
+        setTasks([]);
+        setMembers([]);
+
         fetchTasks();
-    }, []);
+
+        if (isTeamWorkspace && memberRole === "leader") {
+            fetchTeamMembers();
+        }
+
+    }, [teamId, isTeamWorkspace, memberRole]);
 
 
-    // Handle input changes
+    // Handle form input changes
     const handleChange = (e) => {
         const { name, value } = e.target;
 
@@ -71,56 +169,82 @@ function UserTasks() {
     };
 
 
+    // Clear task form
+    const clearForm = () => {
+
+        setFormData({
+            title: "",
+            description: "",
+            dueDate: "",
+            status: "pending"
+        });
+
+        setEditingId(null);
+        setAssignedTo("");
+    };
+
+
     // Create or update a task
     const handleSubmit = async (e) => {
         e.preventDefault();
 
         try {
-            const token = localStorage.getItem("token");
 
-            const config = {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            };
+            const config = getConfig();
 
             let response;
 
-            if (editingId) {
+            // TEAM WORKSPACE
+            if (isTeamWorkspace) {
 
-                // Update existing task
-                response = await API.patch(
-                    `/tasks/${editingId}`,
-                    formData,
+                if (memberRole !== "leader") {
+                    return;
+                }
+
+                if (!assignedTo) {
+                    alert("Please select a team member");
+                    return;
+                }
+
+                response = await API.post(
+                    "/team-tasks/create",
+                    {
+                        teamId,
+                        title: formData.title,
+                        description: formData.description,
+                        dueDate: formData.dueDate,
+                        assignedTo
+                    },
                     config
                 );
 
             } else {
 
-                // Create new task
-                response = await API.post(
-                    "/tasks/create",
-                    formData,
-                    config
-                );
+                // PERSONAL WORKSPACE
+                if (editingId) {
+
+                    response = await API.patch(
+                        `/tasks/${editingId}`,
+                        formData,
+                        config
+                    );
+
+                } else {
+
+                    response = await API.post(
+                        "/tasks/create",
+                        formData,
+                        config
+                    );
+                }
             }
 
             if (response.data.success) {
 
                 alert(response.data.message);
 
-                // Clear form
-                setFormData({
-                    title: "",
-                    description: "",
-                    dueDate: "",
-                    status: "pending"
-                });
+                clearForm();
 
-                // Exit edit mode
-                setEditingId(null);
-
-                // Refresh task list
                 fetchTasks();
             }
 
@@ -135,7 +259,7 @@ function UserTasks() {
     };
 
 
-    // Load task details into the form for editing
+    // Load personal task details for editing
     const handleEdit = (task) => {
 
         setFormData({
@@ -151,7 +275,36 @@ function UserTasks() {
     };
 
 
-    // Delete a task
+    // Update assigned team task status
+    const handleTeamStatusChange = async (taskId, status) => {
+
+        try {
+
+            const response = await API.patch(
+                `/team-tasks/${taskId}/status`,
+                { status },
+                getConfig()
+            );
+
+            if (response.data.success) {
+
+                alert(response.data.message);
+
+                fetchTasks();
+            }
+
+        } catch (error) {
+            console.log(error);
+
+            alert(
+                error.response?.data?.message ||
+                "Unable to update task status"
+            );
+        }
+    };
+
+
+    // Delete personal or team task
     const handleDelete = async (id) => {
 
         const confirmDelete = window.confirm(
@@ -161,16 +314,28 @@ function UserTasks() {
         if (!confirmDelete) return;
 
         try {
-            const token = localStorage.getItem("token");
 
-            const response = await API.delete(`/tasks/${id}`, {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
+            let response;
+
+            if (isTeamWorkspace) {
+
+                response = await API.delete(
+                    `/team-tasks/${id}`,
+                    getConfig()
+                );
+
+            } else {
+
+                response = await API.delete(
+                    `/tasks/${id}`,
+                    getConfig()
+                );
+            }
 
             if (response.data.success) {
+
                 alert(response.data.message);
+
                 fetchTasks();
             }
 
@@ -185,22 +350,14 @@ function UserTasks() {
     };
 
 
-    // Cancel editing
+    // Cancel personal task editing
     const handleCancel = () => {
-
-        setFormData({
-            title: "",
-            description: "",
-            dueDate: "",
-            status: "pending"
-        });
-
-        setEditingId(null);
+        clearForm();
     };
 
 
-    // Filter tasks based on selected status
-    const filteredTasks = tasks.filter(task => {
+    // Filter tasks
+    const filteredTasks = tasks.filter((task) => {
 
         if (filter === "all") {
             return true;
@@ -218,123 +375,179 @@ function UserTasks() {
             <div className="bg-white rounded-xl shadow-md p-6">
 
                 <h1 className="text-3xl font-bold text-fuchsia-800">
-                    My Tasks
+                    {isTeamWorkspace
+                        ? `${teamName} - Team Tasks`
+                        : "My Tasks"}
                 </h1>
 
                 <p className="text-gray-600 mt-2">
-                    Create, view and manage your tasks here.
+                    {isTeamWorkspace
+                        ? "View and manage tasks assigned within your team."
+                        : "Create, view and manage your personal tasks here."}
                 </p>
 
             </div>
 
 
             {/* Task form */}
-            <div className="bg-white rounded-xl shadow-md p-6">
+            {(!isTeamWorkspace || memberRole === "leader") && (
 
-                <h2 className="text-xl font-bold text-fuchsia-800 mb-5">
-                    {editingId ? "Edit Task" : "Create New Task"}
-                </h2>
+                <div className="bg-white rounded-xl shadow-md p-6">
 
-                <form onSubmit={handleSubmit} className="space-y-4">
+                    <h2 className="text-xl font-bold text-fuchsia-800 mb-5">
+                        {editingId ? "Edit Task" : "Create New Task"}
+                    </h2>
 
-                    <div>
-                        <label className="block font-medium mb-1">
-                            Task Title
-                        </label>
+                    <form onSubmit={handleSubmit} className="space-y-4">
 
-                        <input
-                            type="text"
-                            name="title"
-                            value={formData.title}
-                            onChange={handleChange}
-                            placeholder="Enter task title"
-                            required
-                            className="w-full border rounded-lg p-3"
-                        />
-                    </div>
-
-
-                    <div>
-                        <label className="block font-medium mb-1">
-                            Description
-                        </label>
-
-                        <textarea
-                            name="description"
-                            value={formData.description}
-                            onChange={handleChange}
-                            placeholder="Enter task description"
-                            rows="3"
-                            className="w-full border rounded-lg p-3"
-                        />
-                    </div>
-
-
-                    <div>
-                        <label className="block font-medium mb-1">
-                            Due Date
-                        </label>
-
-                        <input
-                            type="date"
-                            name="dueDate"
-                            value={formData.dueDate}
-                            onChange={handleChange}
-                            required
-                            className="w-full border rounded-lg p-3"
-                        />
-                    </div>
-
-
-                    {editingId && (
-
+                        {/* Task title */}
                         <div>
+
                             <label className="block font-medium mb-1">
-                                Status
+                                Task Title
                             </label>
 
-                            <select
-                                name="status"
-                                value={formData.status}
+                            <input
+                                type="text"
+                                name="title"
+                                value={formData.title}
                                 onChange={handleChange}
+                                placeholder="Enter task title"
+                                required
                                 className="w-full border rounded-lg p-3"
-                            >
-                                <option value="pending">Pending</option>
-                                <option value="ongoing">Ongoing</option>
-                                <option value="completed">Completed</option>
-                            </select>
+                            />
+
                         </div>
 
-                    )}
+
+                        {/* Description */}
+                        <div>
+
+                            <label className="block font-medium mb-1">
+                                Description
+                            </label>
+
+                            <textarea
+                                name="description"
+                                value={formData.description}
+                                onChange={handleChange}
+                                placeholder="Enter task description"
+                                rows="3"
+                                className="w-full border rounded-lg p-3"
+                            />
+
+                        </div>
 
 
-                    <div className="flex gap-3">
+                        {/* Due date */}
+                        <div>
 
-                        <button
-                            type="submit"
-                            className="bg-fuchsia-700 text-white px-6 py-3 rounded-lg hover:bg-fuchsia-800"
-                        >
-                            {editingId ? "Update Task" : "Create Task"}
-                        </button>
+                            <label className="block font-medium mb-1">
+                                Due Date
+                            </label>
+
+                            <input
+                                type="date"
+                                name="dueDate"
+                                value={formData.dueDate}
+                                onChange={handleChange}
+                                required
+                                className="w-full border rounded-lg p-3"
+                            />
+
+                        </div>
 
 
-                        {editingId && (
+                        {/* Personal task editing status */}
+                        {!isTeamWorkspace && editingId && (
 
-                            <button
-                                type="button"
-                                onClick={handleCancel}
-                                className="bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600"
-                            >
-                                Cancel
-                            </button>
+                            <div>
 
+                                <label className="block font-medium mb-1">
+                                    Status
+                                </label>
+
+                                <select
+                                    name="status"
+                                    value={formData.status}
+                                    onChange={handleChange}
+                                    className="w-full border rounded-lg p-3"
+                                >
+                                    <option value="pending">Pending</option>
+                                    <option value="ongoing">Ongoing</option>
+                                    <option value="completed">Completed</option>
+                                </select>
+
+                            </div>
                         )}
 
-                    </div>
 
-                </form>
+                        {/* Team member assignment */}
+                        {isTeamWorkspace && (
 
-            </div>
+                            <div>
+
+                                <label className="block font-medium mb-1">
+                                    Assign Task To
+                                </label>
+
+                                <select
+                                    value={assignedTo}
+                                    onChange={(e) => setAssignedTo(e.target.value)}
+                                    required
+                                    className="w-full border rounded-lg p-3"
+                                >
+
+                                    <option value="">
+                                        Select a team member
+                                    </option>
+
+                                    {members.map((member) => (
+
+                                        <option
+                                            key={member._id}
+                                            value={member.user._id}
+                                        >
+                                            {member.user.name} ({member.role})
+                                        </option>
+
+                                    ))}
+
+                                </select>
+
+                            </div>
+                        )}
+
+
+                        {/* Form buttons */}
+                        <div className="flex gap-3">
+
+                            <button
+                                type="submit"
+                                className="bg-fuchsia-700 text-white px-6 py-3 rounded-lg hover:bg-fuchsia-800"
+                            >
+                                {editingId ? "Update Task" : "Create Task"}
+                            </button>
+
+
+                            {editingId && (
+
+                                <button
+                                    type="button"
+                                    onClick={handleCancel}
+                                    className="bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600"
+                                >
+                                    Cancel
+                                </button>
+
+                            )}
+
+                        </div>
+
+                    </form>
+
+                </div>
+            )}
 
 
             {/* Task list */}
@@ -343,11 +556,13 @@ function UserTasks() {
                 <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-5">
 
                     <h2 className="text-xl font-bold text-fuchsia-800">
-                        My Task List
+                        {isTeamWorkspace
+                            ? "Team Task List"
+                            : "My Task List"}
                     </h2>
 
 
-                    {/* Filter */}
+                    {/* Task filter */}
                     <select
                         value={filter}
                         onChange={(e) => setFilter(e.target.value)}
@@ -362,6 +577,7 @@ function UserTasks() {
                 </div>
 
 
+                {/* Loading */}
                 {loading ? (
 
                     <p className="text-gray-500">
@@ -378,56 +594,133 @@ function UserTasks() {
 
                     <div className="space-y-4">
 
-                        {filteredTasks.map(task => (
+                        {filteredTasks.map((task) => {
 
-                            <div
-                                key={task._id}
-                                className="border rounded-xl p-4 flex flex-col md:flex-row md:justify-between gap-4"
-                            >
+                            const isAssignedToCurrentUser =
+                                String(task.assignedTo?._id) === String(currentUserId);
 
-                                <div>
+                            return (
 
-                                    <h3 className="text-lg font-semibold text-gray-800">
-                                        {task.title}
-                                    </h3>
+                                <div
+                                    key={task._id}
+                                    className="border rounded-xl p-4 flex flex-col md:flex-row md:justify-between gap-4"
+                                >
 
-                                    <p className="text-gray-600 mt-1">
-                                        {task.description}
-                                    </p>
+                                    {/* Task information */}
+                                    <div>
 
-                                    <p className="text-sm text-gray-500 mt-2">
-                                        Due: {new Date(task.dueDate).toLocaleDateString()}
-                                    </p>
+                                        <h3 className="text-lg font-semibold text-gray-800">
+                                            {task.title}
+                                        </h3>
 
-                                    <span className="inline-block mt-2 px-3 py-1 rounded-full bg-fuchsia-100 text-fuchsia-800 text-sm capitalize">
-                                        {task.status}
-                                    </span>
+                                        <p className="text-gray-600 mt-1">
+                                            {task.description}
+                                        </p>
+
+                                        <p className="text-sm text-gray-500 mt-2">
+                                            Due: {new Date(task.dueDate).toLocaleDateString()}
+                                        </p>
+
+
+                                        {/* Team task information */}
+                                        {isTeamWorkspace && (
+
+                                            <>
+                                                <p className="text-sm text-gray-500 mt-1">
+                                                    Assigned to: {task.assignedTo?.name || "Unknown"}
+                                                </p>
+
+                                                <p className="text-sm text-gray-500">
+                                                    Assigned by: {task.assignedBy?.name || "Unknown"}
+                                                </p>
+                                            </>
+
+                                        )}
+
+
+                                        {/* Overdue indicator */}
+                                        {isTeamWorkspace && task.overdue && (
+
+                                            <p className="text-sm font-semibold text-red-600 mt-2">
+                                                Overdue
+                                            </p>
+
+                                        )}
+
+
+                                        {/* Task status */}
+                                        <span className="inline-block mt-2 px-3 py-1 rounded-full bg-fuchsia-100 text-fuchsia-800 text-sm capitalize">
+                                            {task.status}
+                                        </span>
+
+                                    </div>
+
+
+                                    {/* Task actions */}
+                                    <div className="flex gap-2 items-start">
+
+                                        {/* Personal task actions */}
+                                        {!isTeamWorkspace && (
+
+                                            <>
+                                                <button
+                                                    onClick={() => handleEdit(task)}
+                                                    className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+                                                >
+                                                    Edit
+                                                </button>
+
+                                                <button
+                                                    onClick={() => handleDelete(task._id)}
+                                                    className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700"
+                                                >
+                                                    Delete
+                                                </button>
+                                            </>
+
+                                        )}
+
+
+                                        {/* Leader can delete team tasks */}
+                                        {isTeamWorkspace && memberRole === "leader" && (
+
+                                            <button
+                                                onClick={() => handleDelete(task._id)}
+                                                className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700"
+                                            >
+                                                Delete
+                                            </button>
+
+                                        )}
+
+
+                                        {/* Assigned member can update status */}
+                                        {isTeamWorkspace && isAssignedToCurrentUser && (
+
+                                            <select
+                                                value={task.status}
+                                                onChange={(e) =>
+                                                    handleTeamStatusChange(
+                                                        task._id,
+                                                        e.target.value
+                                                    )
+                                                }
+                                                className="border rounded-lg p-2"
+                                            >
+                                                <option value="pending">Pending</option>
+                                                <option value="ongoing">Ongoing</option>
+                                                <option value="completed">Completed</option>
+                                            </select>
+
+                                        )}
+
+                                    </div>
 
                                 </div>
 
+                            );
 
-                                <div className="flex gap-2 items-start">
-
-                                    <button
-                                        onClick={() => handleEdit(task)}
-                                        className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
-                                    >
-                                        Edit
-                                    </button>
-
-
-                                    <button
-                                        onClick={() => handleDelete(task._id)}
-                                        className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700"
-                                    >
-                                        Delete
-                                    </button>
-
-                                </div>
-
-                            </div>
-
-                        ))}
+                        })}
 
                     </div>
 
@@ -441,4 +734,3 @@ function UserTasks() {
 }
 
 export default UserTasks;
-

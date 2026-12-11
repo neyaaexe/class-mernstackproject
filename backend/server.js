@@ -61,6 +61,7 @@ const errorhandling=require('./middleware/errorhandling')
 const limit = require("./middleware/ratelimitcontroller")
 const taskRoutes = require("./routes/taskRoutes");
 const teamRoutes = require("./routes/teamRoutes");
+const teamTaskRoutes = require("./routes/teamTaskRoutes");
 
 app.use(limit)
 app.use("/auth",limit,authRoutes);
@@ -68,6 +69,7 @@ app.use("/users",userRoutes);
 app.use(errorhandling)
 app.use("/tasks", taskRoutes);
 app.use("/teams", teamRoutes);
+app.use("/team-tasks", teamTaskRoutes);
 
 if (require.main === module) {
     const PORT = process.env.PORT || 5001;

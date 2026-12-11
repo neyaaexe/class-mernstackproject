@@ -160,7 +160,7 @@ const getMyTeams = async (req, res, next) => {
             status: "active"
         }).populate(
             "team",
-            "name description createdBy createdAt"
+            "name description createdBy createdAt joinCode"
         );
 
         // Prepare team details for the frontend
@@ -172,7 +172,10 @@ const getMyTeams = async (req, res, next) => {
                 description: membership.team.description,
                 createdBy: membership.team.createdBy,
                 createdAt: membership.team.createdAt,
-                role: membership.role
+                role: membership.role,
+                joinCode: membership.role === "leader"
+                ? membership.team.joinCode
+                : null
             }));
 
         return res.status(200).json({
@@ -187,5 +190,41 @@ const getMyTeams = async (req, res, next) => {
     }
 };
 
+const getTeamMembers = async (req, res) => {
+    try {
+        const { teamId } = req.params;
 
-module.exports = { createTeam,joinTeam ,getMyTeams};
+        // Check whether the user belongs to this team
+        const membership = await TeamMember.findOne({
+            team: teamId,
+            user: req.user.id,
+            status: "active"
+        });
+
+        if (!membership) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not an active member of this team"
+            });
+        }
+
+        // Get all active team members
+        const members = await TeamMember.find({
+            team: teamId,
+            status: "active"
+        }).populate("user", "name email");
+
+        res.status(200).json({
+            success: true,
+            data: members
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+module.exports = { createTeam,joinTeam ,getMyTeams,getTeamMembers};
