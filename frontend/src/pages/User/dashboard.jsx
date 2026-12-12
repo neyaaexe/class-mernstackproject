@@ -321,7 +321,7 @@ function UserDashboard() {
         <div className="min-h-screen bg-fuchsia-50 p-5 md:p-8">
 
             {/* Welcome section */}
-            <div className="bg-gradient-to-r from-fuchsia-800 to-purple-700 text-white rounded-2xl p-7 md:p-9 shadow-lg mb-8">
+            <div className=" from-fuchsia-800 to-purple-700 text-white rounded-2xl p-7 md:p-9 shadow-lg mb-8">
 
                 <p className="text-fuchsia-200 text-sm font-semibold">
                     YOUR WORKSPACE
